@@ -1,6 +1,5 @@
 /**
- * Incomplete ASIO interface definitions -- reverse-engineered from existing
- * binaries and various public sources.
+ * sawa - tiny interface into ASIO-drivers
  * 
  * Copyright (C) 2025-2026 Paper
  *
@@ -21,54 +20,54 @@
  * 3. This notice may not be removed or altered from any source distribution.
 **/
 
-#include "audio-asio.h"
+#include "sawa.h"
 
 #include <windows.h>
 
 /* Toggle #define for ANSI support (i.e. non-WinNT) */
-#define ASIO_WIN32_ANSI 1
+#define SAWA_WIN32_ANSI 1
 
 /* ------------------------------------------------------------------------ */
-/* IAsio definition for Windows */
+/* ISawa definition for Windows */
 
-typedef struct IAsioVtbl IAsioVtbl;
+typedef struct ISawaVtbl ISawaVtbl;
 
-struct IAsioVtbl {
-	HRESULT (__stdcall *QueryInterface)(IAsio *This, REFIID riid, void **ppvObject);
-	ULONG (__stdcall *AddRef)(IAsio *This);
-	ULONG (__stdcall *Release)(IAsio *This);
-	AsioError (__thiscall *Init)(IAsio *This, void *unk1);
-	void (__thiscall *GetDriverName)(IAsio *This, char name[32]);
-	uint32_t (__thiscall *GetDriverVersion)(IAsio *This);
-	void (__thiscall *GetErrorMessage)(IAsio *This, char msg[128]);
-	AsioError (__thiscall *Start)(IAsio *This);
-	AsioError (__thiscall *Stop)(IAsio *This);
-	AsioError (__thiscall *GetChannels)(IAsio *This, uint32_t *pinchns, uint32_t *poutchns);
-	AsioError (__thiscall *GetLatencies)(IAsio *This, uint32_t *pinlatency, uint32_t *poutlatency);
-	AsioError (__thiscall *GetBufferSize)(IAsio *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown);
-	AsioError (__thiscall *SupportsSampleRate)(IAsio *This, double rate);
-	AsioError (__thiscall *GetSampleRate)(IAsio *This, double *prate);
-	AsioError (__thiscall *SetSampleRate)(IAsio *This, double rate);
-	AsioError (__thiscall *GetClockSources)(IAsio *This, struct AsioClockSource *srcs, uint32_t *size);
-	AsioError (__thiscall *SetClockSource)(IAsio *This, uint32_t src);
-	AsioError (__thiscall *GetSamplePosition)(IAsio *This, uint64_t *unk1, uint64_t *unk2);
-	AsioError (__thiscall *GetChannelInfo)(IAsio *This, struct AsioChannelInfo *pinfo);
-	AsioError (__thiscall *CreateBuffers)(IAsio *This, struct AsioBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct AsioCreateBufferCallbacks *cbs);
-	AsioError (__thiscall *DestroyBuffers)(IAsio *This);
-	AsioError (__thiscall *ControlPanel)(IAsio *This);
-	AsioError (__thiscall *Future)(IAsio *This, uint32_t which);
-	AsioError (__thiscall *OutputReady)(IAsio *This);
+struct ISawaVtbl {
+	HRESULT (__stdcall *QueryInterface)(ISawa *This, REFIID riid, void **ppvObject);
+	ULONG (__stdcall *AddRef)(ISawa *This);
+	ULONG (__stdcall *Release)(ISawa *This);
+	SawaError (__thiscall *Init)(ISawa *This, void *unk1);
+	void (__thiscall *GetDriverName)(ISawa *This, char name[32]);
+	uint32_t (__thiscall *GetDriverVersion)(ISawa *This);
+	void (__thiscall *GetErrorMessage)(ISawa *This, char msg[128]);
+	SawaError (__thiscall *Start)(ISawa *This);
+	SawaError (__thiscall *Stop)(ISawa *This);
+	SawaError (__thiscall *GetChannels)(ISawa *This, uint32_t *pinchns, uint32_t *poutchns);
+	SawaError (__thiscall *GetLatencies)(ISawa *This, uint32_t *pinlatency, uint32_t *poutlatency);
+	SawaError (__thiscall *GetBufferSize)(ISawa *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown);
+	SawaError (__thiscall *SupportsSampleRate)(ISawa *This, double rate);
+	SawaError (__thiscall *GetSampleRate)(ISawa *This, double *prate);
+	SawaError (__thiscall *SetSampleRate)(ISawa *This, double rate);
+	SawaError (__thiscall *GetClockSources)(ISawa *This, struct SawaClockSource *srcs, uint32_t *size);
+	SawaError (__thiscall *SetClockSource)(ISawa *This, uint32_t src);
+	SawaError (__thiscall *GetSamplePosition)(ISawa *This, uint64_t *unk1, uint64_t *unk2);
+	SawaError (__thiscall *GetChannelInfo)(ISawa *This, struct SawaChannelInfo *pinfo);
+	SawaError (__thiscall *CreateBuffers)(ISawa *This, struct SawaBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct SawaCreateBufferCallbacks *cbs);
+	SawaError (__thiscall *DestroyBuffers)(ISawa *This);
+	SawaError (__thiscall *ControlPanel)(ISawa *This);
+	SawaError (__thiscall *Future)(ISawa *This, uint32_t which);
+	SawaError (__thiscall *OutputReady)(ISawa *This);
 };
 
-struct IAsio {
+struct ISawa {
 	/* Win32 ASIO interface */
-	CONST_VTBL IAsioVtbl *lpVtbl;
+	CONST_VTBL ISawaVtbl *lpVtbl;
 };
 
 /* ------------------------------------------------------------------------ */
 /* Helper functions */
 
-static char *Asio_Win32_UNICODEtoUTF8(const wchar_t *in)
+static char *Sawa_Win32_UNICODEtoUTF8(const wchar_t *in)
 {
 	int x;
 	char *r;
@@ -93,8 +92,8 @@ static char *Asio_Win32_UNICODEtoUTF8(const wchar_t *in)
 	return r;
 }
 
-#ifdef ASIO_WIN32_ANSI
-static wchar_t *Asio_Win32_ANSItoUNICODE(const char *in)
+#ifdef SAWA_WIN32_ANSI
+static wchar_t *Sawa_Win32_ANSItoUNICODE(const char *in)
 {
 	int x;
 	wchar_t *r;
@@ -116,17 +115,17 @@ static wchar_t *Asio_Win32_ANSItoUNICODE(const char *in)
 	return r;
 }
 
-static char *Asio_Win32_ANSItoUTF8(const char *in)
+static char *Sawa_Win32_ANSItoUTF8(const char *in)
 {
 	/* This sucks */
 	wchar_t *u;
 	char *r;
 
-	u = Asio_Win32_ANSItoUNICODE(in);
+	u = Sawa_Win32_ANSItoUNICODE(in);
 	if (!u)
 		return NULL;
 
-	r = Asio_Win32_UNICODEtoUTF8(u);
+	r = Sawa_Win32_UNICODEtoUTF8(u);
 
 	free(u);
 
@@ -134,19 +133,19 @@ static char *Asio_Win32_ANSItoUTF8(const char *in)
 	return r;
 }
 
-static int Asio_Win32_UseANSI(void)
+static int Sawa_Win32_UseANSI(void)
 {
 	return !!(GetVersion() & 0x80000000);
 }
 
-# define ASIO_ANSI_UNICODE(x, y) \
-	if (Asio_Win32_UseANSI()) { \
+# define SAWA_ANSI_UNICODE(x, y) \
+	if (Sawa_Win32_UseANSI()) { \
 		x \
 	} else { \
 		y \
 	}
 #else
-# define ASIO_ANSI_UNICODE(x, y) y
+# define SAWA_ANSI_UNICODE(x, y) y
 #endif
 
 typedef HRESULT (WINAPI *OLE32_CLSIDFromStringSpec)(LPCOLESTR,LPCLSID);
@@ -156,13 +155,13 @@ static OLE32_CLSIDFromStringSpec OLE32_CLSIDFromString;
 static SHELL32_GUIDFromStringASpec SHELL32_GUIDFromStringA;
 static SHELL32_GUIDFromStringWSpec SHELL32_GUIDFromStringW;
 
-static struct asio_driver {
+static struct sawa_driver {
 	CLSID clsid;
 	char *description; /* UTF-8 */
 } *drivers = NULL;
 static size_t drivers_size = 0;
 
-static void Asio_Win32_FreeDrivers(void)
+static void Sawa_Win32_FreeDrivers(void)
 {
 	size_t i;
 
@@ -174,7 +173,7 @@ static void Asio_Win32_FreeDrivers(void)
 	drivers = NULL;
 }
 
-void Asio_DriverPoll(void)
+void Sawa_DriverPoll(void)
 {
 	/* this function is one of the unholiest of spaghettis ive ever written */
 	LONG lstatus; /* LSTATUS isn't defined in older MinGW headers */
@@ -182,16 +181,16 @@ void Asio_DriverPoll(void)
 	DWORD i;
 	DWORD max_subkey_len, max_subkey;
 	union {
-#ifdef ASIO_WIN32_ANSI
+#ifdef SAWA_WIN32_ANSI
 		CHAR *a;
 #endif
 		WCHAR *w;
 		void *v; /* for allocation */
 	} subkey, dev_desc;
 
-	Asio_Win32_FreeDrivers();
+	Sawa_Win32_FreeDrivers();
 
-	ASIO_ANSI_UNICODE({
+	SAWA_ANSI_UNICODE({
 		lstatus = RegOpenKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\ASIO", 0,
 			KEY_ENUMERATE_SUB_KEYS|KEY_QUERY_VALUE, &hkey);
 	}, {
@@ -210,7 +209,7 @@ void Asio_DriverPoll(void)
 		return;
 	}
 
-	ASIO_ANSI_UNICODE({
+	SAWA_ANSI_UNICODE({
 		subkey.a = malloc(max_subkey_len + 1);
 	}, {
 		subkey.w = malloc((max_subkey_len + 1) * sizeof(WCHAR));
@@ -230,7 +229,7 @@ void Asio_DriverPoll(void)
 		DWORD desc_sz;
 		DWORD type;
 		union {
-#ifdef ASIO_WIN32_ANSI
+#ifdef SAWA_WIN32_ANSI
 			CHAR a[39];
 #endif
 			WCHAR w[39];
@@ -241,7 +240,7 @@ void Asio_DriverPoll(void)
 		/* MSDN: "This size should include the terminating [NUL] character." */
 		subkey_len = max_subkey_len + 1;
 
-		ASIO_ANSI_UNICODE({
+		SAWA_ANSI_UNICODE({
 			lstatus = RegEnumKeyExA(hkey, i, subkey.a, &subkey_len, NULL,
 				NULL, NULL, NULL);
 		}, {
@@ -252,7 +251,7 @@ void Asio_DriverPoll(void)
 		if (lstatus != ERROR_SUCCESS)
 			continue; /* ??? */
 
-		ASIO_ANSI_UNICODE({
+		SAWA_ANSI_UNICODE({
 			lstatus = RegOpenKeyExA(hkey, subkey.a, 0, KEY_READ, &hsubkey);
 		}, {
 			lstatus = RegOpenKeyExW(hkey, subkey.w, 0, KEY_READ, &hsubkey);
@@ -261,7 +260,7 @@ void Asio_DriverPoll(void)
 		if (lstatus != ERROR_SUCCESS)
 			continue;
 
-		ASIO_ANSI_UNICODE({
+		SAWA_ANSI_UNICODE({
 			DWORD x = sizeof(clsid_s.a);
 			lstatus = RegQueryValueExA(hsubkey, "CLSID", NULL, &type,
 				clsid_s.a, &x);
@@ -289,10 +288,10 @@ void Asio_DriverPoll(void)
 			 *
 			 * It would probably make more sense to hand-roll something with
 			 * sscanf instead of relying on this functionality. */
-			if (OLE32_CLSIDFromString && !Asio_Win32_UseANSI()) {
+			if (OLE32_CLSIDFromString && !Sawa_Win32_UseANSI()) {
 				success = SUCCEEDED(OLE32_CLSIDFromString(clsid_s.w, &clsid));
 			} else {
-				ASIO_ANSI_UNICODE({
+				SAWA_ANSI_UNICODE({
 					success = SHELL32_GUIDFromStringA(clsid_s.a, &clsid);
 				}, {
 					success = SHELL32_GUIDFromStringW(clsid_s.w, &clsid);
@@ -305,7 +304,7 @@ void Asio_DriverPoll(void)
 			}
 		}
 
-		ASIO_ANSI_UNICODE({
+		SAWA_ANSI_UNICODE({
 			lstatus = RegQueryValueExA(hsubkey, "Description",
 				NULL, &type, NULL, &desc_sz);
 			desc_sz += 1; /* NUL terminator */
@@ -326,7 +325,7 @@ void Asio_DriverPoll(void)
 			continue;
 		}
 
-		ASIO_ANSI_UNICODE({
+		SAWA_ANSI_UNICODE({
 			lstatus = RegQueryValueExA(hsubkey, "Description",
 				NULL, &type, dev_desc.a, &desc_sz);
 			dev_desc.a[desc_sz - 1] = 0;
@@ -345,10 +344,10 @@ void Asio_DriverPoll(void)
 		}
 
 		memcpy(&drivers[drivers_size].clsid, &clsid, sizeof(CLSID));
-		ASIO_ANSI_UNICODE({
-			drivers[drivers_size].description = Asio_Win32_ANSItoUTF8(dev_desc.a);
+		SAWA_ANSI_UNICODE({
+			drivers[drivers_size].description = Sawa_Win32_ANSItoUTF8(dev_desc.a);
 		}, {
-			drivers[drivers_size].description = Asio_Win32_UNICODEtoUTF8(dev_desc.w);
+			drivers[drivers_size].description = Sawa_Win32_UNICODEtoUTF8(dev_desc.w);
 		})
 
 		free(dev_desc.v);
@@ -362,12 +361,12 @@ void Asio_DriverPoll(void)
 	}
 }
 
-uint32_t Asio_DriverCount(void)
+uint32_t Sawa_DriverCount(void)
 {
 	return drivers_size;
 }
 
-const char *Asio_DriverDescription(uint32_t x)
+const char *Sawa_DriverDescription(uint32_t x)
 {
 	if (x >= drivers_size)
 		return NULL;
@@ -375,145 +374,145 @@ const char *Asio_DriverDescription(uint32_t x)
 	return drivers[x].description;
 }
 
-/* initialized in Asio_Init() */
+/* initialized in Sawa_Init() */
 typedef HRESULT (WINAPI *OLE32_CoCreateInstanceSpec)(REFCLSID rclsid,
 	LPUNKNOWN pUnkOuter, DWORD dwClsContext, REFIID riid, LPVOID *ppv);
 static OLE32_CoCreateInstanceSpec OLE32_CoCreateInstance;
 
-IAsio *Asio_DriverGet(uint32_t x)
+ISawa *Sawa_DriverGet(uint32_t x)
 {
 	/* "ASIO under Windows is accessed as a COM in-process server object"
 	 *  - ASIO4ALL Private API specification.
 	 *
-	 * https://asio4all.org/about/developer-resources/private-api-v2-0/
+	 * https://sawa4all.org/about/developer-resources/private-api-v2-0/
 	 *
 	 * Yet despite this fact, it is using the same value for CLSID as IID.
-	 * If it were truly COM, the IAsio interface would have its own IID.
+	 * If it were truly COM, the interface would have its own IID.
 	 * But I digress. */
 	HRESULT hres;
-	IAsio *asio;
+	ISawa *sawa;
 
 	if (x >= drivers_size)
 		return NULL;
 
 	hres = OLE32_CoCreateInstance(&drivers[x].clsid, NULL,
-		CLSCTX_INPROC_SERVER, &drivers[x].clsid, (LPVOID *)&asio);
+		CLSCTX_INPROC_SERVER, &drivers[x].clsid, (LPVOID *)&sawa);
 
 	if (FAILED(hres))
 		return NULL;
 
-	return asio;
+	return sawa;
 }
 
 /* ------------------------------------------------------------------------ */
-/* IAsio functions */
+/* ISawa functions */
 
-AsioError IAsio_Init(IAsio *This)
+SawaError ISawa_Init(ISawa *This)
 {
 	return This->lpVtbl->Init(This, NULL);
 }
 
-void IAsio_Quit(IAsio *This)
+void ISawa_Quit(ISawa *This)
 {
 	This->lpVtbl->Release(This);
 }
 
-void IAsio_GetDriverName(IAsio *This, char name[32])
+void ISawa_GetDriverName(ISawa *This, char name[32])
 {
 	This->lpVtbl->GetDriverName(This, name);
 }
 
-uint32_t IAsio_GetDriverVersion(IAsio *This)
+uint32_t ISawa_GetDriverVersion(ISawa *This)
 {
 	return This->lpVtbl->GetDriverVersion(This);
 }
 
-void IAsio_GetErrorMessage(IAsio *This, char msg[128])
+void ISawa_GetErrorMessage(ISawa *This, char msg[128])
 {
 	This->lpVtbl->GetErrorMessage(This, msg);
 }
 
-AsioError IAsio_Start(IAsio *This)
+SawaError ISawa_Start(ISawa *This)
 {
 	return This->lpVtbl->Start(This);
 }
 
-AsioError IAsio_Stop(IAsio *This)
+SawaError ISawa_Stop(ISawa *This)
 {
 	return This->lpVtbl->Stop(This);
 }
 
-AsioError IAsio_GetChannels(IAsio *This, uint32_t *pinchns, uint32_t *poutchns)
+SawaError ISawa_GetChannels(ISawa *This, uint32_t *pinchns, uint32_t *poutchns)
 {
 	return This->lpVtbl->GetChannels(This, pinchns, poutchns);
 }
 
-AsioError IAsio_GetLatencies(IAsio *This, uint32_t *pinlatency, uint32_t *poutlatency)
+SawaError ISawa_GetLatencies(ISawa *This, uint32_t *pinlatency, uint32_t *poutlatency)
 {
 	return This->lpVtbl->GetLatencies(This, pinlatency, poutlatency);
 }
 
-AsioError IAsio_GetBufferSize(IAsio *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown)
+SawaError ISawa_GetBufferSize(ISawa *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown)
 {
 	return This->lpVtbl->GetBufferSize(This, pmin, pmax, pwanted, punknown);
 }
 
-AsioError IAsio_SupportsSampleRate(IAsio *This, double rate)
+SawaError ISawa_SupportsSampleRate(ISawa *This, double rate)
 {
 	return This->lpVtbl->SupportsSampleRate(This, rate);
 }
 
-AsioError IAsio_GetSampleRate(IAsio *This, double *prate)
+SawaError ISawa_GetSampleRate(ISawa *This, double *prate)
 {
 	return This->lpVtbl->GetSampleRate(This, prate);
 }
 
-AsioError IAsio_SetSampleRate(IAsio *This, double rate)
+SawaError ISawa_SetSampleRate(ISawa *This, double rate)
 {
 	return This->lpVtbl->SetSampleRate(This, rate);
 }
 
-AsioError IAsio_GetClockSources(IAsio *This, struct AsioClockSource *srcs, uint32_t *size)
+SawaError ISawa_GetClockSources(ISawa *This, struct SawaClockSource *srcs, uint32_t *size)
 {
 	return This->lpVtbl->GetClockSources(This, srcs, size);
 }
 
-AsioError IAsio_SetClockSource(IAsio *This, uint32_t src)
+SawaError ISawa_SetClockSource(ISawa *This, uint32_t src)
 {
 	return This->lpVtbl->SetClockSource(This, src);
 }
 
-AsioError IAsio_GetSamplePosition(IAsio *This, uint64_t *unk1, uint64_t *unk2)
+SawaError ISawa_GetSamplePosition(ISawa *This, uint64_t *unk1, uint64_t *unk2)
 {
 	return This->lpVtbl->GetSamplePosition(This, unk1, unk2);
 }
 
-AsioError IAsio_GetChannelInfo(IAsio *This, struct AsioChannelInfo *pinfo)
+SawaError ISawa_GetChannelInfo(ISawa *This, struct SawaChannelInfo *pinfo)
 {
 	return This->lpVtbl->GetChannelInfo(This, pinfo);
 }
 
-AsioError IAsio_CreateBuffers(IAsio *This, struct AsioBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct AsioCreateBufferCallbacks *cbs)
+SawaError ISawa_CreateBuffers(ISawa *This, struct SawaBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct SawaCreateBufferCallbacks *cbs)
 {
 	return This->lpVtbl->CreateBuffers(This, bufs, numbufs, buffer_size, cbs);
 }
 
-AsioError IAsio_DestroyBuffers(IAsio *This)
+SawaError ISawa_DestroyBuffers(ISawa *This)
 {
 	return This->lpVtbl->DestroyBuffers(This);
 }
 
-AsioError IAsio_ControlPanel(IAsio *This)
+SawaError ISawa_ControlPanel(ISawa *This)
 {
 	return This->lpVtbl->ControlPanel(This);
 }
 
-AsioError IAsio_Future(IAsio *This, uint32_t which)
+SawaError ISawa_Future(ISawa *This, uint32_t which)
 {
 	return This->lpVtbl->Future(This, which);
 }
 
-AsioError IAsio_OutputReady(IAsio *This)
+SawaError ISawa_OutputReady(ISawa *This)
 {
 	return This->lpVtbl->OutputReady(This);
 }
@@ -527,7 +526,7 @@ typedef void (WINAPI *OLE32_CoUninitializeSpec)(void);
 static OLE32_CoInitializeExSpec OLE32_CoInitializeEx;
 static OLE32_CoUninitializeSpec OLE32_CoUninitialize;
 
-int32_t Asio_Init(void)
+int32_t Sawa_Init(void)
 {
 	lib_ole32 = LoadLibraryA("OLE32.DLL");
 	if (!lib_ole32)
@@ -578,10 +577,10 @@ fail:
 	return -1;
 }
 
-void Asio_Quit(void)
+void Sawa_Quit(void)
 {
 	/* clean up driver count, if any */
-	Asio_Win32_FreeDrivers();
+	Sawa_Win32_FreeDrivers();
 
 	OLE32_CoUninitialize();
 

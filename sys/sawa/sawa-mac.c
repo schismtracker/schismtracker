@@ -1,6 +1,5 @@
 /**
- * Incomplete ASIO interface definitions -- reverse-engineered from existing
- * binaries and various public sources.
+ * sawa - tiny interface into ASIO-drivers
  * 
  * Copyright (C) 2025-2026 Paper
  *
@@ -23,7 +22,7 @@
 
 /* Mac OS ASIO functions */
 
-#include "audio-asio.h"
+#include "sawa.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -37,46 +36,45 @@
 #include <Folders.h>
 #include <Processes.h>
 
-/* Macintosh ASIO structure.. */
-struct IAsio {
+struct ISawa {
 	Handle handle;
 	CFragConnectionID conn;
 	short resfile;
 
 	/* Function pointers loaded from the driver */
-	AsioError (*Init)(void *unk1);
-	AsioError (*Quit)(void);
-	AsioError (*Start)(void);
-	AsioError (*Stop)(void);
-	AsioError (*GetChannels)(uint32_t *pinchns, uint32_t *poutchns);
-	AsioError (*GetLatencies)(uint32_t *pinlatency, uint32_t *poutlatency);
-	AsioError (*GetBufferSize)(uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown);
-	AsioError (*CheckSampleRate)(double rate);
-	AsioError (*GetSampleRate)(double *prate);
-	AsioError (*SetSampleRate)(double rate);
-	AsioError (*GetClockSources)(struct AsioClockSource *srcs, uint32_t *size);
-	AsioError (*SetClockSource)(uint32_t src);
-	AsioError (*GetSamplePosition)(uint64_t *unk1, uint64_t *unk2);
-	AsioError (*GetChannelInfo)(struct AsioChannelInfo *pinfo);
-	AsioError (*CreateBuffers)(struct AsioBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct AsioCreateBufferCallbacks *cbs);
-	AsioError (*DestroyBuffers)(void);
-	AsioError (*ControlPanel)(void);
-	AsioError (*Future)(uint32_t which);
-	AsioError (*OutputReady)(void);
+	SawaError (*Init)(void *unk1);
+	SawaError (*Quit)(void);
+	SawaError (*Start)(void);
+	SawaError (*Stop)(void);
+	SawaError (*GetChannels)(uint32_t *pinchns, uint32_t *poutchns);
+	SawaError (*GetLatencies)(uint32_t *pinlatency, uint32_t *poutlatency);
+	SawaError (*GetBufferSize)(uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown);
+	SawaError (*CheckSampleRate)(double rate);
+	SawaError (*GetSampleRate)(double *prate);
+	SawaError (*SetSampleRate)(double rate);
+	SawaError (*GetClockSources)(struct SawaClockSource *srcs, uint32_t *size);
+	SawaError (*SetClockSource)(uint32_t src);
+	SawaError (*GetSamplePosition)(uint64_t *unk1, uint64_t *unk2);
+	SawaError (*GetChannelInfo)(struct SawaChannelInfo *pinfo);
+	SawaError (*CreateBuffers)(struct SawaBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct SawaCreateBufferCallbacks *cbs);
+	SawaError (*DestroyBuffers)(void);
+	SawaError (*ControlPanel)(void);
+	SawaError (*Future)(uint32_t which);
+	SawaError (*OutputReady)(void);
 
 	uint32_t ver; /* cached on init */
 	char name[32];
 	char errmsg[128];
 };
 
-static struct asio_device {
+static struct sawa_device {
 	FSSpec spec;
 	char *description; /* UTF-8 */
 } *drivers = NULL;
 static size_t drivers_size = 0;
 static size_t drivers_alloc = 0;
 
-static void Asio_Mac_ClearDrivers(void)
+static void Sawa_Mac_ClearDrivers(void)
 {
 	/* Clears the drivers list, but keeps the memory */
 	size_t i;
@@ -87,10 +85,10 @@ static void Asio_Mac_ClearDrivers(void)
 	drivers_size = 0;
 }
 
-static void Asio_Mac_FreeDrivers(void)
+static void Sawa_Mac_FreeDrivers(void)
 {
 	/* Clear the list before anything else */
-	Asio_Mac_ClearDrivers();
+	Sawa_Mac_ClearDrivers();
 
 	/* Now free the actual array and reset everything to defaults */
 	free(drivers);
@@ -99,7 +97,7 @@ static void Asio_Mac_FreeDrivers(void)
 	drivers_alloc = 0;
 }
 
-static int Asio_Mac_PathToFSSpec(const char *path, FSSpec *spec)
+static int Sawa_Mac_PathToFSSpec(const char *path, FSSpec *spec)
 {
 	size_t len;
 	unsigned char ppath[256];
@@ -116,7 +114,7 @@ static int Asio_Mac_PathToFSSpec(const char *path, FSSpec *spec)
 
 /* Grabs the current executable's path, and stores it in the
  * FSSpec pointed to by 'spec' */
-static int Asio_Mac_GetExecutablePath(FSSpec *spec)
+static int Sawa_Mac_GetExecutablePath(FSSpec *spec)
 {
 	ProcessSerialNumber process;
 	ProcessInfoRec process_info;
@@ -135,7 +133,7 @@ static int Asio_Mac_GetExecutablePath(FSSpec *spec)
 
 /* Modifies 'spec' in-place to point to the parent
  * directory of whatever was already in it. */
-static int Asio_Mac_GetParentPath(FSSpec *spec)
+static int Sawa_Mac_GetParentPath(FSSpec *spec)
 {
 	CInfoPBRec cinfo;
 
@@ -152,7 +150,7 @@ static int Asio_Mac_GetParentPath(FSSpec *spec)
 }
 
 /* 'len' can be zero, in which case strlen is called on data */
-static int Asio_Mac_PascalStrAppend(unsigned char pstr[256],
+static int Sawa_Mac_PascalStrAppend(unsigned char pstr[256],
 	const char *data, size_t len)
 {
 	if (!len)
@@ -168,23 +166,23 @@ static int Asio_Mac_PascalStrAppend(unsigned char pstr[256],
 
 /* Specialization of PascalStrAppend for pascal strings as
  * a source */
-static int Asio_Mac_PascalStrAppendP(unsigned char pdst[256],
+static int Sawa_Mac_PascalStrAppendP(unsigned char pdst[256],
 	const unsigned char psrc[256])
 {
-	return Asio_Mac_PascalStrAppend(pdst, psrc + 1, psrc[0]);
+	return Sawa_Mac_PascalStrAppend(pdst, psrc + 1, psrc[0]);
 }
 
 /* Copy data into a Pascal string */
-static int Asio_Mac_PascalStrCopy(unsigned char pstr[256],
+static int Sawa_Mac_PascalStrCopy(unsigned char pstr[256],
 	const char *data, size_t len)
 {
 	pstr[0] = 0;
-	return Asio_Mac_PascalStrAppend(pstr, data, len);
+	return Sawa_Mac_PascalStrAppend(pstr, data, len);
 }
 
 /* Convert a Pascal string to a C string on the heap,
  * and return the result */
-static char *Asio_Mac_PascalStrDup(unsigned char *pstr)
+static char *Sawa_Mac_PascalStrDup(unsigned char *pstr)
 {
 	char *q = malloc(pstr[0] + 1);
 	if (q) {
@@ -194,22 +192,17 @@ static char *Asio_Mac_PascalStrDup(unsigned char *pstr)
 	return q;
 }
 
-void Asio_DriverPoll(void)
+void Sawa_DriverPoll(void)
 {
-	char DriverDirName[] = {
-		13, /* length */
-		':', /* partial path */
-		'A', 'S', 'I', 'O', ' ',
-		'D', 'r', 'i', 'v', 'e', 'r', 's'
-	};
+	char DriverDirName[] = "\xD:ASIO Drivers";
 	FSSpec spec;
 	WDPBRec pb;
 
 	/* Free any drivers we have already, but keep the allocation
 	 * for the array, as it probably won't change. */
-	Asio_Mac_ClearDrivers();
+	Sawa_Mac_ClearDrivers();
 
-	if (Asio_Mac_GetExecutablePath(&spec) < 0)
+	if (Sawa_Mac_GetExecutablePath(&spec) < 0)
 		return;
 
 	pb.ioNamePtr = DriverDirName;
@@ -230,7 +223,7 @@ void Asio_DriverPoll(void)
 		pbr.dirInfo.ioFDirIndex = 1;
 
 		for (;;) {
-			struct asio_device *dev;
+			struct sawa_device *dev;
 
 			name[0] = 0;
 
@@ -246,7 +239,7 @@ void Asio_DriverPoll(void)
 					/* sane default value I guess */
 					: 4;
 
-				dev = realloc(drivers, drivers_alloc * sizeof(struct asio_device));
+				dev = realloc(drivers, drivers_alloc * sizeof(struct sawa_device));
 				if (!dev)
 					break; /* ...we're probably screwed... */
 			}
@@ -258,11 +251,11 @@ void Asio_DriverPoll(void)
 
 			/* FIXME: To do this properly, we have to
 			 *  1. open the resource fork
-			 *  2. read in the whole 'Asio' resource
+			 *  2. read in the whole 'Sawa' resource
 			 *  3. call GetResInfo to get the name
 			 *  4. convert that name to UTF-8
 			 * This will be okay for now though. */
-			dev->description = Asio_Mac_PascalStrDup(name);
+			dev->description = Sawa_Mac_PascalStrDup(name);
 
 			/* Increment this */
 			pbr.dirInfo.ioFDirIndex++;
@@ -274,12 +267,12 @@ void Asio_DriverPoll(void)
 	(void)PBCloseWD(&pb, 0);
 }
 
-uint32_t Asio_DriverCount(void)
+uint32_t Sawa_DriverCount(void)
 {
 	return drivers_size;
 }
 
-const char *Asio_DriverDescription(uint32_t x)
+const char *Sawa_DriverDescription(uint32_t x)
 {
 	if (x >= drivers_size)
 		return NULL;
@@ -291,10 +284,10 @@ const char *Asio_DriverDescription(uint32_t x)
  * debugging information.
  *
  * It would be nice to find some way to reintroduce that */
-IAsio *Asio_DriverGet(uint32_t x)
+ISawa *Sawa_DriverGet(uint32_t x)
 {
 	/* I'm not *really* happy with this. */
-	IAsio *asio;
+	ISawa *sawa;
 	OSErr err;
 	short resfile;
 	short oldresfile;
@@ -321,7 +314,7 @@ IAsio *Asio_DriverGet(uint32_t x)
 	 * However, I'm keeping it around since the docs aren't very
 	 * clear on how the memory is supposed to be released once
 	 * detached from the Resource Manager. */
-	res = GetResource('Asio', 0);
+	res = GetResource('Sawa', 0);
 
 	/* restore it before doing anytihng else */
 	UseResFile(oldresfile);
@@ -340,12 +333,12 @@ IAsio *Asio_DriverGet(uint32_t x)
 	/* We can do a little bit less redundant cleanup
 	 * by allocating this here and checking for all of the
 	 * failure conditions next */
-	asio = calloc(1, sizeof(*asio));
+	sawa = calloc(1, sizeof(*sawa));
 
 	if ((err != noErr)
 			|| (mainfunc && mainfunc() != 0x4153494F /* 'ASIO' */)
-			|| !asio) {
-		free(asio);
+			|| !sawa) {
+		free(sawa);
 		ReleaseResource(res);
 		CloseResFile(resfile);
 		return NULL;
@@ -357,11 +350,11 @@ do { \
 	CFragSymbolClass cls; \
 \
 	/* TODO check 'cls' and make sure we have the Right Thing */ \
-	Asio_Mac_PascalStrCopy(pname, #namemangled, sizeof(#namemangled) - 1); \
-	err = FindSymbol(conn, pname, (Ptr *)&asio->name, &cls); \
+	Sawa_Mac_PascalStrCopy(pname, #namemangled, sizeof(#namemangled) - 1); \
+	err = FindSymbol(conn, pname, (Ptr *)&sawa->name, &cls); \
 \
 	if (err != noErr) { \
-		free(asio); \
+		free(sawa); \
 		CloseConnection(&conn); \
 		ReleaseResource(res); \
 		CloseResFile(resfile); \
@@ -391,19 +384,19 @@ do { \
 
 #undef LOAD_SYMBOL
 
-	asio->handle = res;
-	asio->conn = conn;
-	asio->resfile = resfile;
+	sawa->handle = res;
+	sawa->conn = conn;
+	sawa->resfile = resfile;
 
-	return (IAsio *)asio;
+	return (ISawa *)sawa;
 }
 
 /* ------------------------------------------------------------------------ */
-/* IAsio functions */
+/* ISawa functions */
 
-AsioError IAsio_Init(IAsio *This)
+SawaError ISawa_Init(ISawa *This)
 {
-	AsioError err;
+	SawaError err;
 	unsigned char fake[168] __attribute__((__aligned__(4)));
 
 	/* Set everything to zero
@@ -423,7 +416,7 @@ AsioError IAsio_Init(IAsio *This)
 	return err;
 }
 
-void IAsio_Quit(IAsio *This)
+void ISawa_Quit(ISawa *This)
 {
 	/* kill it all off! */
 	This->Quit();
@@ -433,110 +426,110 @@ void IAsio_Quit(IAsio *This)
 	free(This);
 }
 
-void IAsio_GetDriverName(IAsio *This, char name[32])
+void ISawa_GetDriverName(ISawa *This, char name[32])
 {
 	strncpy(name, This->name, 31);
 	name[31] = 0;
 }
 
-uint32_t IAsio_GetDriverVersion(IAsio *This)
+uint32_t ISawa_GetDriverVersion(ISawa *This)
 {
 	return This->ver;
 }
 
-void IAsio_GetErrorMessage(IAsio *This, char msg[128])
+void ISawa_GetErrorMessage(ISawa *This, char msg[128])
 {
 	strncpy(msg, This->errmsg, 127);
 	msg[127] = 0;
 }
 
-AsioError IAsio_Start(IAsio *This)
+SawaError ISawa_Start(ISawa *This)
 {
 	return This->Start();
 }
 
-AsioError IAsio_Stop(IAsio *This)
+SawaError ISawa_Stop(ISawa *This)
 {
 	return This->Stop();
 }
 
-AsioError IAsio_GetChannels(IAsio *This, uint32_t *pinchns, uint32_t *poutchns)
+SawaError ISawa_GetChannels(ISawa *This, uint32_t *pinchns, uint32_t *poutchns)
 {
 	return This->GetChannels(pinchns, poutchns);
 }
 
-AsioError IAsio_GetLatencies(IAsio *This, uint32_t *pinlatency, uint32_t *poutlatency)
+SawaError ISawa_GetLatencies(ISawa *This, uint32_t *pinlatency, uint32_t *poutlatency)
 {
 	return This->GetLatencies(pinlatency, poutlatency);
 }
 
-AsioError IAsio_GetBufferSize(IAsio *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown)
+SawaError ISawa_GetBufferSize(ISawa *This, uint32_t *pmin, uint32_t *pmax, uint32_t *pwanted, uint32_t *punknown)
 {
 	return This->GetBufferSize(pmin, pmax, pwanted, punknown);
 }
 
-AsioError IAsio_SupportsSampleRate(IAsio *This, double rate)
+SawaError ISawa_SupportsSampleRate(ISawa *This, double rate)
 {
 	return This->CheckSampleRate(rate);
 }
 
-AsioError IAsio_GetSampleRate(IAsio *This, double *prate)
+SawaError ISawa_GetSampleRate(ISawa *This, double *prate)
 {
 	return This->GetSampleRate(prate);
 }
 
-AsioError IAsio_SetSampleRate(IAsio *This, double rate)
+SawaError ISawa_SetSampleRate(ISawa *This, double rate)
 {
 	return This->SetSampleRate(rate);
 }
 
-AsioError IAsio_GetClockSources(IAsio *This, struct AsioClockSource *srcs, uint32_t *size)
+SawaError ISawa_GetClockSources(ISawa *This, struct SawaClockSource *srcs, uint32_t *size)
 {
 	return This->GetClockSources(srcs, size);
 }
 
-AsioError IAsio_SetClockSource(IAsio *This, uint32_t src)
+SawaError ISawa_SetClockSource(ISawa *This, uint32_t src)
 {
 	return This->SetClockSource(src);
 }
 
-AsioError IAsio_GetSamplePosition(IAsio *This, uint64_t *unk1, uint64_t *unk2)
+SawaError ISawa_GetSamplePosition(ISawa *This, uint64_t *unk1, uint64_t *unk2)
 {
 	return This->GetSamplePosition(unk1, unk2);
 }
 
-AsioError IAsio_GetChannelInfo(IAsio *This, struct AsioChannelInfo *pinfo)
+SawaError ISawa_GetChannelInfo(ISawa *This, struct SawaChannelInfo *pinfo)
 {
 	return This->GetChannelInfo(pinfo);
 }
 
-AsioError IAsio_CreateBuffers(IAsio *This, struct AsioBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct AsioCreateBufferCallbacks *cbs)
+SawaError ISawa_CreateBuffers(ISawa *This, struct SawaBuffers *bufs, uint32_t numbufs, uint32_t buffer_size, struct SawaCreateBufferCallbacks *cbs)
 {
 	return This->CreateBuffers(bufs, numbufs, buffer_size, cbs);
 }
 
-AsioError IAsio_DestroyBuffers(IAsio *This)
+SawaError ISawa_DestroyBuffers(ISawa *This)
 {
 	return This->DestroyBuffers();
 }
 
-AsioError IAsio_ControlPanel(IAsio *This)
+SawaError ISawa_ControlPanel(ISawa *This)
 {
 	return This->ControlPanel();
 }
 
-AsioError IAsio_Future(IAsio *This, uint32_t which)
+SawaError ISawa_Future(ISawa *This, uint32_t which)
 {
 	return This->Future(which);
 }
 
-AsioError IAsio_OutputReady(IAsio *This)
+SawaError ISawa_OutputReady(ISawa *This)
 {
 	return This->OutputReady();
 }
 
-int32_t Asio_Init(void) { return 0; }
-void Asio_Quit(void)
+int32_t Sawa_Init(void) { return 0; }
+void Sawa_Quit(void)
 {
-	Asio_Mac_FreeDrivers();
+	Sawa_Mac_FreeDrivers();
 }

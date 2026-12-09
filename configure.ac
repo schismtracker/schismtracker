@@ -523,7 +523,7 @@ use_wiiu=no
 use_network=no
 use_controller=no
 use_xbox=no
-use_asio=no
+use_sawa=no
 posix_fseek=unknown
 
 have_loadso=no
@@ -699,22 +699,23 @@ AC_SEARCH_LIBS([dlopen], [dl], [
 	have_loadso=yes
 ], [])
 
-AM_CONDITIONAL([USE_ASIO], [false])
+AM_CONDITIONAL([USE_SAWA], [false])
 if test "x$use_win32" = "xyes"; then
-	dnl stupid ASIO
+	dnl check if we can compile __fastcall functions from C.
+	dnl if we can, then sawa will work
 	AC_COMPILE_IFELSE(
 		[AC_LANG_SOURCE(
 			[[extern int (*__fastcall f)(void *This);]],
 		)],
-		[use_asio=yes],
+		[use_sawa=yes],
 		[]
 	)
 
-	if test "x$use_asio" = "xyes"; then
-		AC_DEFINE([USE_ASIO], [1], [Compile ASIO support])
+	if test "x$use_sawa" = "xyes"; then
+		AC_DEFINE([USE_SAWA], [1], [Compile sawa support])
 	fi
 elif test "x$use_macos" = "xyes"; then
-	AC_DEFINE([USE_ASIO], [1], [Compile ASIO support])
+	AC_DEFINE([USE_SAWA], [1], [Compile sawa support])
 fi
 
 if test "x$use_macosx" = "xyes"; then
@@ -758,7 +759,7 @@ AM_CONDITIONAL([USE_OS2], [test "x$use_os2" = "xyes"])
 AM_CONDITIONAL([am__fastdepOBJC], [test "x$use_macosx" = "xyes"])
 AM_CONDITIONAL([USE_NETWORK], [test "x$use_network" = "xyes"])
 AM_CONDITIONAL([USE_XBOX], [test "x$use_xbox" = "xyes"])
-AM_CONDITIONAL([USE_ASIO], [test "x$use_asio" = "xyes"])
+AM_CONDITIONAL([USE_SAWA], [test "x$use_sawa" = "xyes"])
 
 if test "x$use_controller" = "xyes"; then
 	AC_DEFINE([SCHISM_CONTROLLER], [1], [Enable game controller support])
