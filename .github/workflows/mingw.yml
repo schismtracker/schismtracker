@@ -427,7 +427,7 @@ jobs:
         ]
         sys: [
           # MSYS2 doesn't make new 32-bit packages anymore. Now what?
-          { sys: mingw64, env: x86_64 },
+          # { sys: mingw64, env: x86_64 },  -- mingw64 is deprecated and no longer builds
           { sys: ucrt64,  env: ucrt-x86_64 },
         ]
         backend: [
