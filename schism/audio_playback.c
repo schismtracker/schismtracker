@@ -125,9 +125,9 @@ static const schism_audio_backend_t *backends[] = {
 #ifdef SCHISM_SDL12
 	&schism_audio_backend_sdl12,
 #endif
-#ifdef USE_ASIO
+#ifdef USE_SAWA
 	/* all the way at the bottom... */
-	&schism_audio_backend_asio,
+	&schism_audio_backend_sawa,
 #endif
 	&schism_audio_backend_dummy,
 	NULL
@@ -1580,6 +1580,7 @@ int audio_init(const char *driver, const char *device)
 		: (!strcmp(driver, "nosound") || !strcmp(driver, "none")) ? "dummy"
 		: (!strcmp(driver, "winmm")) ? "waveout"
 		: (!strcmp(driver, "directsound")) ? "dsound"
+		: (!strcmp(driver, "asio")) ? "sawa"
 		: driver;
 
 #ifdef SCHISM_SDL3

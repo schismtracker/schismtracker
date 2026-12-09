@@ -174,7 +174,7 @@ noinst_HEADERS = \
 	sys/sdl3/init.h \
 	sys/x11/init.h \
 	sys/win32/win32-vista.h \
-	sys/asio/audio-asio.h \
+	sys/sawa/sawa.h \
 	test/cases/version-values.h
 
 dist_man_MANS = sys/posix/schismtracker.1
@@ -332,13 +332,13 @@ files_mediafoundation=fmt/win32mf.c
 lib_mediafoundation=-luuid $(MEDIAFOUNDATION_LIBS)
 endif
 
-if USE_ASIO
+if USE_SAWA
 # this is dumb -- we should be using this path for mac os and win32
-files_asio = \
-	sys/asio/audio-asio.c \
-	sys/asio/audio-asio-win32.c
-cflags_asio =
-lib_asio =
+files_sawa = \
+	sys/sawa/audio-sawa.c \
+	sys/sawa/sawa-win32.c
+cflags_sawa =
+lib_sawa =
 endif
 
 cflags_win32 += -mwindows
@@ -435,8 +435,8 @@ files_macos = \
 	sys/macos/dmoz.c \
 	sys/macos/clippy.c \
 	sys/macos/midi-midimgr.c \
-	sys/asio/audio-asio.c \
-	sys/asio/audio-asio-mac.c
+	sys/sawa/audio-sawa.c \
+	sys/sawa/sawa-mac.c
 cflags_macos=-I$(top_srcdir)/sys/macos/dirent
 libs_macos= \
 	-lAppearanceLib \
@@ -748,7 +748,7 @@ schismtracker_SOURCES = \
 	$(files_os2)			\
 	$(files_xbox)			\
 	$(files_avformat)		\
-	$(files_asio)			\
+	$(files_sawa)			\
 	$(files_mt)				\
 	$(files_zlib)			\
 	$(files_bzip2)			\
@@ -765,7 +765,7 @@ component_cflags = $(cflags_alsa) $(cflags_oss) \
 	$(cflags_macosx) $(cflags_flac) $(cflags_jack) \
 	$(cflags_wiiu) $(cflags_macos) $(cflags_os2) \
 	$(cflags_xbox) $(UTF8PROC_CFLAGS) $(cflags_avformat) \
-	$(cflags_asio) $(cflags_zlib) $(cflags_bzip2) \
+	$(cflags_sawa) $(cflags_zlib) $(cflags_bzip2) \
 	$(cflags_lzma) $(cflags_zstd)
 schismtracker_CPPFLAGS = -I$(srcdir)/include -I. $(cppflags_wii) $(cppflags_wiiu)
 schismtracker_CFLAGS = $(AM_CFLAGS) $(component_cflags)
@@ -780,7 +780,7 @@ schismtracker_LDADD = $(LIBM) $(libs_sdl3) \
 	$(lib_gstreamer) \
 	$(libs_sdl2) $(libs_sdl12) $(libs_macos) \
 	$(libs_os2) $(libs_xbox) $(libs_avformat) \
-	$(libs_asio) $(libs_zlib) $(libs_bzip2) \
+	$(libs_sawa) $(libs_zlib) $(libs_bzip2) \
 	$(libs_lzma) $(libs_zstd)
 schismtracker_LDFLAGS = $(ldflags_macosx) \
 	$(ldflags_wii)

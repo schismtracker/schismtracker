@@ -1,0 +1,41 @@
+/. intro ./
+
+"WTF is sawa?" you might ask.
+
+Well, it's a very thin library that allows interfacing with ASIO drivers.
+It is not affiliated with Steinberg in any way and is certainly not endorsed
+by them for actual use. Use at your own risk, I am not responsible if your
+computer explodes from running it.
+
+Much of the inspiration for writing this came from the venerable vestige.h
+and its many offshoots.
+
+It is all my code, and that code is under the zlib license. so you
+can basically use it for anything so long as you keep the copyright header
+intact.
+
+This was created by looking into the binaries of multiple off-the-shelf
+ASIO drivers. It's likely that there are inconsistencies between this and
+the official ASIO SDK.
+
+/. quirks ./
+
+I don't know what a lot of the function parameters are for. Many structure
+members are unknown because
+
+ a) they are of no use to me
+ b) I don't care enough
+ c) I couldn't figure them out
+
+ASIO itself has a few quirks. For one, the callbacks do not take a userdata
+parameter. For the uninitiated, this means everything must be stored in some
+global somewhere. Annoying.
+
+The init function is not guaranteed to copy the data in the callbacks pointer.
+In fact, many ASIO drivers just use the same pointer you passed in.
+This means you cannot simply allocate the structure on the stack and pass it
+in, expecting it to be copied. You either have to set it up alongside all of
+your other audio data (so that it is retained for at least the lifetime of
+the driver), or have it as a global.
+
+- paper

@@ -67,7 +67,7 @@ typedef struct {
 	void (*unlock_device)(schism_audio_device_t *device);
 	void (*pause_device)(schism_audio_device_t *device, int paused);
 
-	/* Specific to ASIO */
+	/* Specific to sawa */
 	void (*control_panel)(schism_audio_device_t *device);
 
 	/* For non-threaded shenanigans */
@@ -83,8 +83,8 @@ extern const schism_audio_backend_t schism_audio_backend_waveout;
 extern const schism_audio_backend_t schism_audio_backend_sndmgr;
 #endif
 
-#ifdef USE_ASIO
-extern const schism_audio_backend_t schism_audio_backend_asio;
+#ifdef USE_SAWA
+extern const schism_audio_backend_t schism_audio_backend_sawa;
 #endif
 
 #ifdef SCHISM_MACOSX
