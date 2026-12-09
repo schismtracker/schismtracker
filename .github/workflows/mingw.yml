@@ -427,7 +427,7 @@ jobs:
         ]
         sys: [
           # MSYS2 doesn't make new 32-bit packages anymore. Now what?
-          { sys: mingw64, env: x86_64 },
+          # { sys: mingw64, env: x86_64 },  -- mingw64 is deprecated and no longer builds
           { sys: ucrt64,  env: ucrt-x86_64 },
         ]
         backend: [
@@ -457,7 +457,7 @@ jobs:
         with:
           msystem: ${{ matrix.sys.sys }}
           update: true
-          install: mingw-w64-${{ matrix.sys.env }}-toolchain libtool autoconf automake make mingw-w64-${{ matrix.sys.env }}-${{ matrix.backend.pkgsuf }} mingw-w64-${{ matrix.sys.env }}-libutf8proc mingw-w64-${{ matrix.sys.env }}-zlib zip dos2unix
+          install: mingw-w64-${{ matrix.sys.env }}-toolchain mingw-w64-${{ matrix.sys.env }}-pkgconf mingw-w64-${{ matrix.sys.env }}-libtool autoconf automake make mingw-w64-${{ matrix.sys.env }}-${{ matrix.backend.pkgsuf }} mingw-w64-${{ matrix.sys.env }}-libutf8proc mingw-w64-${{ matrix.sys.env }}-zlib zip dos2unix
 
       - name: 'Build package'
         env:
