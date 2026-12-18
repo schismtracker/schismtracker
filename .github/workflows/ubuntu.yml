@@ -80,6 +80,80 @@ jobs:
           ./schismtrackertest
           cd ..
 
+  odd-archs:
+    # Build for odd architectures. These do not test, and are not intended to.
+    # They're only really here to make sure that everything still builds.
+    # Maybe some day I'll put together some docker thing that runs a powerpc
+    # emulator or whatever so tests can be run, but this is okay for now.
+
+    runs-on: ubuntu-22.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [
+          { name: "powerpc", triplet: "powerpc-linux-gnu" },
+          { name: "s390x", triplet: "s390x-linux-gnu" },
+          { name: "ppc64el", triplet: "powerpc64le-linux-gnu" },
+          { name: "riscv64", triplet: "riscv64-linux-gnu" },
+          { name: "armhf", triplet: "arm-linux-gnueabihf" },
+          { name: "arm64", triplet: "aarch64-linux-gnu" },
+          { name: "mips64el", triplet: "mips64el-linux-gnuabi64" },
+          { name: "mips", triplet: "mips-linux-gnu" },
+        ]
+
+    env:
+      UTF8PROC_VERSION: 2.10.0
+      UTF8PROC_SHA256: 276a37dc4d1dd24d7896826a579f4439d1e5fe33603add786bb083cab802e23e
+
+    steps:
+      - name: "Install dependencies"
+        run: |
+          sudo apt-get update
+          sudo apt-get install --fix-missing gcc-${{ matrix.arch.triplet }} crossbuild-essential-${{ matrix.arch.name }}
+
+      - name: "Download utf8proc"
+        run: |
+          wget -O "utf8proc-$UTF8PROC_VERSION.tar.gz" "https://github.com/JuliaStrings/utf8proc/releases/download/v$UTF8PROC_VERSION/utf8proc-$UTF8PROC_VERSION.tar.gz"
+          echo "$UTF8PROC_SHA256  utf8proc-$UTF8PROC_VERSION.tar.gz" | shasum -a 256 -c -
+          tar xvf "utf8proc-$UTF8PROC_VERSION.tar.gz"
+
+      - name: "Build utf8proc"
+        run: |
+          pushd utf8proc-$UTF8PROC_VERSION
+          make CC=${{ matrix.arch.triplet }}-gcc
+          popd
+
+      - name: "Checkout"
+        uses: actions/checkout@v4
+        with:
+          path: schism
+
+      - name: "Get date of latest commit"
+        id: date
+        run: |
+          cd schism
+          echo "date=$(git log -n 1 --date=short --format=format:%cd | sed 's/\(....\)-\(..\)-\(..\).*/\1\2\3/')" >> $GITHUB_OUTPUT
+          cd ..
+
+      - name: "autoreconf -i"
+        run: |
+          cd schism
+          autoreconf -i
+          cd ..
+
+      - name: "Build Schism binaries"
+        run: |
+          mkdir -p schism/build
+          cd schism/build
+          # We build everything we can that doesn't require dependencies.
+          # This means no SDL, no FLAC, etc.
+          # However, even though we can't run them, we still compile the tests
+          # just to make sure that code still works.
+          UTF8PROC_CFLAGS="-I$GITHUB_WORKSPACE/utf8proc-$UTF8PROC_VERSION" UTF8PROC_LIBS="-L$GITHUB_WORKSPACE/utf8proc-$UTF8PROC_VERSION -lutf8proc" ../configure --without-flac --without-sdl12 --without-sdl2 --without-sdl3 --without-avformat --enable-tests --host=${{ matrix.arch.triplet }}
+          make
+          cd ..
+
   ubuntu:
     # TODO for release variants, it would be nice to link against
     # either a very old glibc (backwards compatibility is a fuck)
