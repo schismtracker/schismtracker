@@ -31,6 +31,14 @@
 # include <windows.h>
 #endif
 
+#ifdef SCHISM_WII
+# define RECURSIVE_MUTEX_HACK 1
+#endif
+
+#ifdef RECURSIVE_MUTEX_HACK
+# include "atomic.h"
+#endif
+
 /* ------------------------------------ */
 
 #ifdef SDL_PASSED_BEGINTHREAD_ENDTHREAD
@@ -130,6 +138,11 @@ static int (SDLCALL *sdl12_mutexV)(SDL_mutex *mutex);
 
 struct mt_mutex {
 	SDL_mutex *mutex;
+
+#ifdef RECURSIVE_MUTEX_HACK
+	struct atm owner;
+	size_t count;
+#endif
 };
 
 static mt_mutex_t *sdl12_mutex_create(void)
@@ -153,12 +166,39 @@ static void sdl12_mutex_delete(mt_mutex_t *mutex)
 
 static void sdl12_mutex_lock(mt_mutex_t *mutex)
 {
+#ifdef RECURSIVE_MUTEX_HACK
+	mt_thread_id_t me = sdl12_thread_id();
+
+	if (atm_load(&mutex->owner) == me) {
+		mutex->count++;
+		return;
+	}
+
 	sdl12_mutexP(mutex->mutex);
+
+	atm_store(&mutex->owner, me);
+	mutex->count = 1;
+#else
+	sdl12_mutexP(mutex->mutex);
+#endif
 }
 
 static void sdl12_mutex_unlock(mt_mutex_t *mutex)
 {
+#ifdef RECURSIVE_MUTEX_HACK
+	mt_thread_id_t me = sdl12_thread_id();
+
+	SCHISM_RUNTIME_ASSERT(atm_load(&mutex->owner) == me,
+		"can't unlock an unowned mutex");
+
+	if (!--mutex->count) {
+		/* Hopefully invalid thread ID */
+		atm_store(&mutex->owner, -1);
+		sdl12_mutexV(mutex->mutex);
+	}
+#else
 	sdl12_mutexV(mutex->mutex);
+#endif
 }
 
 /* -------------------------------------------------------------- */

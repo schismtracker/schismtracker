@@ -150,7 +150,7 @@ void Terminate(void)
 #else
 static void ShutdownCB(void)
 {
-    schism_event_t e;
+	schism_event_t e;
    	e.type = SCHISM_QUIT;
    	events_push_event(&e);
 }

@@ -628,7 +628,7 @@ xbox*)
 	if test "x$which" = "xwii"; then
 		WII_CPPFLAGS="-I${DEVKITPRO}/libogc/include -I${DEVKITPPC}/powerpc-eabi/include"
 		WII_LDFLAGS="-L${DEVKITPRO}/libogc/lib/wii -L${DEVKITPPC}/powerpc-eabi/lib"
-		WII_LIBS="-logc -lfat"
+		WII_LIBS="-lfat -logc"
 		AC_SUBST([WII_CPPFLAGS])
 		AC_SUBST([WII_LDFLAGS])
 		AC_SUBST([WII_LIBS])
