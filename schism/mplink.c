@@ -639,12 +639,26 @@ void song_init_instruments(int qq)
 
 void song_insert_sample_slot(int n)
 {
+	int i;
+
 	if (current_song->samples[MAX_SAMPLES - 1].data != NULL)
 		return;
 
 	status.flags |= SONG_NEEDS_SAVE;
 	song_lock_audio();
 
+	/* TODO instead of stopping the samples, just update the pointer
+	 * in the voices.
+	 *
+	 * alternatively, move all this logic out of here, because it
+	 * doesn't even belong here. anything that touches the inner
+	 * guts of modplug should be limited to fmt/ or player/ and even
+	 * the former is questionable; eventually we want to be able to
+	 * swap out the player for something with less legacy cruft but
+	 * everything is too coupled right now for that to even be a
+	 * possibility. */
+	for (i = n; i <= MAX_SAMPLES; i++)
+		csf_stop_sample(current_song, current_song->samples + i);
 	memmove(current_song->samples + n + 1, current_song->samples + n, (MAX_SAMPLES - n - 1) * sizeof(song_sample_t));
 	memset(current_song->samples + n, 0, sizeof(song_sample_t));
 	current_song->samples[n].c5speed = 8363;
@@ -660,12 +674,18 @@ void song_insert_sample_slot(int n)
 
 void song_remove_sample_slot(int n)
 {
+	int i;
+
 	if (current_song->samples[n].data != NULL)
 		return;
 
 	song_lock_audio();
 
 	status.flags |= SONG_NEEDS_SAVE;
+	/* If we're playing any of these samples we'll crash if we keep
+	 * them there. */
+	for (i = n; i <= MAX_SAMPLES; i++)
+		csf_stop_sample(current_song, current_song->samples + i);
 	memmove(current_song->samples + n, current_song->samples + n + 1, (MAX_SAMPLES - n - 1) * sizeof(song_sample_t));
 	memset(current_song->samples + MAX_SAMPLES - 1, 0, sizeof(song_sample_t));
 	current_song->samples[MAX_SAMPLES - 1].c5speed = 8363;
