@@ -805,6 +805,7 @@ schismtrackertest_SOURCES = \
 	test/cases/bits.c           \
 	test/cases/config-parser.c  \
 	test/cases/disko.c			\
+	test/cases/ieee-float.c			\
 	test/cases/iff.c            \
 	test/cases/mplink.c         \
 	test/cases/sanity.c			\

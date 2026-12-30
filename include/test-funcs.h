@@ -194,6 +194,13 @@ TEST_FUNC(test_song_get_pattern_offset_from_middle_over_two_patterns)
 TEST_FUNC(test_song_get_pattern_offset_song_LAST)
 TEST_FUNC(test_song_get_pattern_offset_past_end_of_song)
 
+TEST_FUNC(test_float_decode_ieee_32)
+TEST_FUNC(test_float_encode_ieee_32)
+TEST_FUNC(test_float_decode_ieee_64)
+TEST_FUNC(test_float_encode_ieee_64)
+TEST_FUNC(test_float_decode_ieee_80)
+TEST_FUNC(test_float_encode_ieee_80)
+
 TEST_FUNC(test_mem_xor)
 TEST_FUNC(test_minmax_8)
 TEST_FUNC(test_minmax_16)
