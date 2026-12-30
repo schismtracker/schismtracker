@@ -58,6 +58,9 @@ TEST_FUNC(test_charset_iconv_v2_ansi)
 TEST_FUNC(test_charset_iconv_v2_ansiout)
 #endif
 
+TEST_FUNC(test_charset_compose_to_set)
+TEST_FUNC(test_charset_case_fold_to_set)
+
 TEST_FUNC(test_sanity_time)
 
 TEST_FUNC(test_str_from_num_thousands_0)
