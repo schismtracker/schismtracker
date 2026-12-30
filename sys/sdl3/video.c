@@ -517,8 +517,6 @@ static int sdl3_video_startup(void)
 	video.height = cfg_video_height;
 	video.saved.x = video.saved.y = SDL_WINDOWPOS_CENTERED;
 
-	video.scale = 1.0;
-
 	/* Ugh ugh ugh ugh ugh this API is stupid */
 	sdl3_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, WINDOW_TITLE);
 	sdl3_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
@@ -534,7 +532,7 @@ static int sdl3_video_startup(void)
 
 	sdl3_DestroyProperties(props);
 
-	sdl3_SetWindowPosition(video.window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+	video.scale = sdl3_GetWindowDisplayScale(video.window);
 
 	/* on Windows, the display scale is immediately available. */
 	sdl3_display_scale_changed_cb();
