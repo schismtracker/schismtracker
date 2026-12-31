@@ -823,10 +823,9 @@ uint32_t csf_read_sample(song_sample_t *sample, uint32_t flags, slurp_t *fp)
 
 		sample->flags &= ~(CHN_16BIT | CHN_STEREO);
 
-		if (!slurp_could_seek(fp, len, SEEK_CUR))
+		if (slurp_read(fp, sample->data, len) != len)
 			break;
 
-		slurp_read(fp, sample->data, len);
 		for (uint32_t j = 0; j < len; j++)
 			sample->data[j] = CLAMP(sample->data[j] * 2, -128, 127);
 
@@ -845,10 +844,8 @@ uint32_t csf_read_sample(song_sample_t *sample, uint32_t flags, slurp_t *fp)
 	case SF(8,M,BE,PCMD): {
 		len = sample->length;
 
-		if (!slurp_could_seek(fp, len, SEEK_CUR))
+		if (slurp_read(fp, sample->data, len) != len)
 			break;
-
-		slurp_read(fp, sample->data, len);
 
 		/* then do extra processing to get it into our format */
 		switch (flags & SF_ENC_MASK) {
@@ -879,13 +876,11 @@ uint32_t csf_read_sample(song_sample_t *sample, uint32_t flags, slurp_t *fp)
 
 		len = sample->length * 2;
 
-		if (!slurp_could_seek(fp, len, SEEK_CUR))
-			break;
-
 		/* Convert split to interleaved */
 		for (c = 0; c < 2; c++)
 			for (j = 0; j < len; j += 2)
-				slurp_read(fp, (char *)sample->data + j + c, 1);
+				if (slurp_read(fp, (char *)sample->data + j + c, 1) != 1)
+					goto error_8bss;
 
 		/* then do extra processing to get it into our format */
 		switch (flags & SF_ENC_MASK) {
@@ -901,6 +896,7 @@ uint32_t csf_read_sample(song_sample_t *sample, uint32_t flags, slurp_t *fp)
 			break;
 		}
 
+error_8bss:
 		break;
 	}
 
@@ -913,10 +909,8 @@ uint32_t csf_read_sample(song_sample_t *sample, uint32_t flags, slurp_t *fp)
 	case SF(8,SI,BE,PCMD): {
 		len = sample->length * 2;
 
-		if (!slurp_could_seek(fp, len, SEEK_CUR))
+		if (slurp_read(fp, sample->data, len) != len)
 			break;
-
-		slurp_read(fp, sample->data, len);
 
 		/* then do extra processing to get it into our format */
 		switch (flags & SF_ENC_MASK) {
