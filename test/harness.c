@@ -31,6 +31,7 @@
 #include "str.h"
 #include "mt.h"
 #include "atomic.h"
+#include "cpu.h"
 
 /* these are no-ops now  --paper */
 #define result_to_exit_code(x) (x)
@@ -102,6 +103,7 @@ int schism_test_main(int argc, char **argv)
 	atm_init();
 	SCHISM_RUNTIME_ASSERT(timer_init(), "need timers");
 	SCHISM_RUNTIME_ASSERT(localtime_r_init(), "need localtime_r");
+	cpu_init();
 
 	if (argc > 1) {
 		char *test_case_name = argv[1];
