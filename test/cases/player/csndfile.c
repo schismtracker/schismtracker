@@ -146,6 +146,37 @@ CSF_READ_WRITE_SAMPLE_TEST(s16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x8
 CSF_READ_WRITE_SAMPLE_TEST(u16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x00\x00\x00\x00\x01\x00\x01", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMU);
 CSF_READ_WRITE_SAMPLE_TEST(d16bess, "\x01\x00\x81\x00\x02\x00\x03\x00", "\x00\x01\x00\x02\x00\x82\x00\x05", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMD);
 
+/* ------ 24-bit and 32-bit PCM
+ *
+ * Someone needs to take a good long hard look at this code and
+ * figure out how to make it better. Ideally we would just read
+ * everything in and shift it, but this tries to normalize
+ * it and doesn't do a very good job at it. */
+
+/* 24-bit little endian */
+CSF_READ_SAMPLE_TEST(s24lem, "\x00\x00\x80\x00\x00\x81", "\x01\x80\x01\x81", 2, 2, SF_LE | SF_M | SF_24 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u24lem, "\x00\x00\x80\x00\x00\x81", "\x00\x00\xc0\x7f", 2, 2, SF_LE | SF_M | SF_24 | SF_PCMU);
+CSF_READ_SAMPLE_TEST(s24lesi, "\x00\x00\x80\x00\x00\x81\x00\x00\x80\x00\x00\x81", "\x01\x80\x01\x81\x01\x80\x01\x81", 2, 4, SF_LE | SF_SI | SF_24 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u24lesi, "\x00\x00\x80\x00\x00\x81\x00\x00\x80\x00\x00\x81", "\x00\x00\xc0\x7f\x00\x00\xc0\x7f", 2, 4, SF_LE | SF_SI | SF_24 | SF_PCMU);
+
+/* 24-bit big endian */
+CSF_READ_SAMPLE_TEST(s24bem, "\x80\x00\x00\x81\x00\x00", "\x01\x80\x01\x81", 2, 2, SF_BE | SF_M | SF_24 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u24bem, "\x80\x00\x00\x81\x00\x00", "\x00\x00\xc0\x7f", 2, 2, SF_BE | SF_M | SF_24 | SF_PCMU);
+CSF_READ_SAMPLE_TEST(s24besi, "\x80\x00\x00\x81\x00\x00\x80\x00\x00\x81\x00\x00", "\x01\x80\x01\x81\x01\x80\x01\x81", 2, 4, SF_BE | SF_SI | SF_24 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u24besi, "\x80\x00\x00\x81\x00\x00\x80\x00\x00\x81\x00\x00", "\x00\x00\xc0\x7f\x00\x00\xc0\x7f", 2, 4, SF_BE | SF_SI | SF_24 | SF_PCMU);
+
+/* 32-bit little endian */
+CSF_READ_SAMPLE_TEST(s32lem, "\x00\xFF\xFF\xFF\x00\x00\x00\x81", "\x80\xff\x00\x00", 2, 2, SF_LE | SF_M | SF_32 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u32lem, "\x00\x00\x00\x80\x00\x00\x00\x81", "\x00\x00\xff\x00", 2, 2, SF_LE | SF_M | SF_32 | SF_PCMU);
+CSF_READ_SAMPLE_TEST(s32lesi, "\x00\x00\x00\x80\x00\x00\x00\x81\x00\x00\x00\x80\x00\x00\x00\x81", "\x00\x00\x00\x00\x00\x00\x00\x00", 2, 4, SF_LE | SF_SI | SF_32 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u32lesi, "\x00\x00\x00\x80\x00\x00\x00\x81\x00\x00\x00\x80\x00\x00\x00\x81", "\x00\x00\xff\x00\x00\x00\xff\x00", 2, 4, SF_LE | SF_SI | SF_32 | SF_PCMU);
+
+/* 32-bit big endian */
+CSF_READ_SAMPLE_TEST(s32bem, "\x80\x00\x00\x00\x81\x00\x00\x00", "\x00\x00\x00\x00", 2, 2, SF_BE | SF_M | SF_32 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u32bem, "\x80\x00\x00\x00\x81\x00\x00\x00", "\x00\x00\xff\x00", 2, 2, SF_BE | SF_M | SF_32 | SF_PCMU);
+CSF_READ_SAMPLE_TEST(s32besi, "\x80\x00\x00\x00\x81\x00\x00\x00\x80\x00\x00\x00\x81\x00\x00\x00", "\x00\x00\x00\x00\x00\x00\x00\x00", 2, 4, SF_BE | SF_SI | SF_32 | SF_PCMS);
+CSF_READ_SAMPLE_TEST(u32besi, "\x80\x00\x00\x00\x81\x00\x00\x00\x80\x00\x00\x00\x81\x00\x00\x00", "\x00\x00\xff\x00\x00\x00\xff\x00", 2, 4, SF_BE | SF_SI | SF_32 | SF_PCMU);
+
 /* 32-bit floating point */
 CSF_READ_SAMPLE_TEST(f32bem, "\xbf\x80\x00\x00\x3f\x80\x00\x00", "\x00\x80\xFF\x7F", 2, 2, SF_BE | SF_M | SF_32 | SF_IEEE);
 CSF_READ_SAMPLE_TEST(f32besi, "\xbf\x80\x00\x00\x3f\x80\x00\x00", "\x00\x80\xFF\x7F", 1, 4, SF_BE | SF_SI | SF_32 | SF_IEEE);

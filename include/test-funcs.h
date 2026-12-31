@@ -356,6 +356,26 @@ TEST_FUNC(test_csf_write_sample_s16bess)
 TEST_FUNC(test_csf_write_sample_u16bess)
 TEST_FUNC(test_csf_write_sample_d16bess)
 
+TEST_FUNC(test_csf_read_sample_s24lem)
+TEST_FUNC(test_csf_read_sample_u24lem)
+TEST_FUNC(test_csf_read_sample_s24lesi)
+TEST_FUNC(test_csf_read_sample_u24lesi)
+
+TEST_FUNC(test_csf_read_sample_s24bem)
+TEST_FUNC(test_csf_read_sample_u24bem)
+TEST_FUNC(test_csf_read_sample_s24besi)
+TEST_FUNC(test_csf_read_sample_u24besi)
+
+TEST_FUNC(test_csf_read_sample_s32lem)
+TEST_FUNC(test_csf_read_sample_u32lem)
+TEST_FUNC(test_csf_read_sample_s32lesi)
+TEST_FUNC(test_csf_read_sample_u32lesi)
+
+TEST_FUNC(test_csf_read_sample_s32bem)
+TEST_FUNC(test_csf_read_sample_u32bem)
+TEST_FUNC(test_csf_read_sample_s32besi)
+TEST_FUNC(test_csf_read_sample_u32besi)
+
 TEST_FUNC(test_csf_read_sample_f32bem)
 TEST_FUNC(test_csf_read_sample_f32besi)
 TEST_FUNC(test_csf_read_sample_f32bess)

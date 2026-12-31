@@ -1034,7 +1034,7 @@ error_8bss:
 		if (!slurp_could_seek(fp, len, SEEK_CUR))
 			break;
 
-		if (len > 3*8*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
+		if (len > 3*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
 			int32_t max = 0xFF;
 			int32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
 			const int64_t start = slurp_tell(fp);
@@ -1089,7 +1089,7 @@ error_8bss:
 		if (!slurp_could_seek(fp, len, SEEK_CUR))
 			break;
 
-		if (len > 4*8*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
+		if (len > 4*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
 			int32_t max = 0xFFFF;
 			int32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
 			const int64_t start = slurp_tell(fp);
