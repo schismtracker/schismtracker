@@ -31,38 +31,58 @@
  * Unit-testing atomicity is impossible. We could maybe *fuzz*,
  * but atomicity isn't something you can test for. */
 
-testresult_t test_atm_cmpxchg(void)
-{
-	struct atm a;
+#define ATM_TESTS(variant, cast) \
+	testresult_t test_atm##variant##_cmpxchg(void) \
+	{ \
+		struct atm##variant a; \
+	\
+		atm##variant##_store(&a, cast 0); \
+	\
+		ASSERT(atm##variant##_cmpxchg(&a, 0, cast 1)); \
+		ASSERT(!atm##variant##_cmpxchg(&a, 0, cast 1)); \
+		ASSERT(atm##variant##_load(&a) == cast 1); \
+	\
+		RETURN_PASS; \
+	} \
+	\
+	testresult_t test_atm##variant##_load_store(void) \
+	{ \
+		struct atm##variant a; \
+	\
+		atm##variant##_store(&a, cast 67); \
+	\
+		ASSERT(atm##variant##_load(&a) == cast 67); \
+	\
+		RETURN_PASS; \
+	}
 
-	atm_store(&a, 0);
+#define ATM_ARITHMETIC_TESTS(variant, cast) \
+	testresult_t test_atm##variant##_add(void) \
+	{ \
+		struct atm##variant a; \
+	\
+		atm##variant##_store(&a, cast 0); \
+		ASSERT(atm##variant##_add(&a, 10) == cast 0); \
+		ASSERT(atm##variant##_add(&a, 10) == cast 10); \
+		ASSERT(atm##variant##_load(&a) == cast 20); \
+	\
+		RETURN_PASS; \
+	} \
+	testresult_t test_atm##variant##_sub(void) \
+	{ \
+		struct atm##variant a; \
+	\
+		atm##variant##_store(&a, cast 0); \
+		ASSERT(atm##variant##_sub(&a, 10) == cast 0); \
+		ASSERT(atm##variant##_sub(&a, 10) == cast -10); \
+		ASSERT(atm##variant##_load(&a) == cast -20); \
+	\
+		RETURN_PASS; \
+	}
 
-	ASSERT(atm_cmpxchg(&a, 0, 1));
-	ASSERT(!atm_cmpxchg(&a, 0, 1));
-	ASSERT(atm_load(&a) == 1);
+ATM_TESTS(/* nothing (32-bit) */, (int32_t))
+ATM_TESTS(64, (int64_t))
+ATM_TESTS(_ptr, (void *)(intptr_t))
 
-	RETURN_PASS;
-}
-
-testresult_t test_atm_load_store(void)
-{
-	struct atm a;
-
-	atm_store(&a, 67);
-
-	ASSERT(atm_load(&a) == 67);
-
-	RETURN_PASS;
-}
-
-testresult_t test_atm_add(void)
-{
-	struct atm a;
-
-	atm_store(&a, 0);
-	ASSERT(atm_add(&a, 10) == 0);
-	ASSERT(atm_add(&a, 10) == 10);
-	ASSERT(atm_load(&a) == 20);
-
-	RETURN_PASS;
-}
+ATM_ARITHMETIC_TESTS(/* nothing */, (int32_t))
+ATM_ARITHMETIC_TESTS(64, (int64_t))

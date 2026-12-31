@@ -28,6 +28,13 @@
 TEST_FUNC(test_atm_cmpxchg)
 TEST_FUNC(test_atm_load_store)
 TEST_FUNC(test_atm_add)
+TEST_FUNC(test_atm_sub)
+TEST_FUNC(test_atm64_cmpxchg)
+TEST_FUNC(test_atm64_load_store)
+TEST_FUNC(test_atm64_add)
+TEST_FUNC(test_atm64_sub)
+TEST_FUNC(test_atm_ptr_cmpxchg)
+TEST_FUNC(test_atm_ptr_load_store)
 
 TEST_FUNC(test_bshift_arithmetic)
 TEST_FUNC(test_bshift_right_shift_negative)
