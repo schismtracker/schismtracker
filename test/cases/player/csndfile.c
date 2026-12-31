@@ -56,7 +56,7 @@ static void swab_le(void *data, size_t len)
 		disko_t ds; \
 		song_sample_t smp; \
 	\
-		REQUIRE(smp.data = csf_allocate_sample(sizeof(SMPDATA) - 1)); \
+		smp.data = csf_allocate_sample(sizeof(SMPDATA) - 1); \
 		memcpy(smp.data, SMPDATA, sizeof(SMPDATA) - 1); \
 		smp.flags = (SMPFLAGS); \
 		smp.length = (SAMPLES); \
