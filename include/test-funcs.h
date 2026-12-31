@@ -68,6 +68,18 @@ TEST_FUNC(test_charset_iconv_v2_ansiout)
 TEST_FUNC(test_charset_compose_to_set)
 TEST_FUNC(test_charset_case_fold_to_set)
 
+TEST_FUNC(test_charset_strlen)
+TEST_FUNC(test_charset_strcmp)
+TEST_FUNC(test_charset_strncmp)
+TEST_FUNC(test_charset_strcasecmp)
+TEST_FUNC(test_charset_strncasecmp)
+TEST_FUNC(test_charset_strncasecmplen)
+TEST_FUNC(test_charset_strstr)
+TEST_FUNC(test_charset_strcasestr)
+TEST_FUNC(test_charset_strverscmp)
+TEST_FUNC(test_charset_strcaseverscmp)
+TEST_FUNC(test_charset_fnmatch)
+
 TEST_FUNC(test_sanity_time)
 
 TEST_FUNC(test_str_from_num_thousands_0)
