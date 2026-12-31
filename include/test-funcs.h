@@ -57,13 +57,28 @@ TEST_FUNC(test_bavgs32)
 TEST_FUNC(test_bavgs64)
 TEST_FUNC(test_bitarray)
 
-TEST_FUNC(test_charset_iconv_v2)
+/* charset_iconv_v2 -- conversions */
+TEST_FUNC(test_charset_iconv_v2_utf8_utf16le)
+TEST_FUNC(test_charset_iconv_v2_utf8_utf16be)
+TEST_FUNC(test_charset_iconv_v2_utf8_ucs4le)
+TEST_FUNC(test_charset_iconv_v2_utf8_ucs4be)
+TEST_FUNC(test_charset_iconv_v2_utf16le_utf8)
+TEST_FUNC(test_charset_iconv_v2_utf16be_utf8)
+TEST_FUNC(test_charset_iconv_v2_ucs4le_utf8)
+TEST_FUNC(test_charset_iconv_v2_ucs4be_utf8)
+TEST_FUNC(test_charset_iconv_v2_cp437_ucs4be)
+TEST_FUNC(test_charset_iconv_v2_windows1252_ucs4be)
+TEST_FUNC(test_charset_iconv_v2_ucs4be_cp437)
+
 TEST_FUNC(test_charset_iconv_v2_partialbyte)
 TEST_FUNC(test_charset_iconv_v2_partialcode)
 #ifdef SCHISM_WIN32
-TEST_FUNC(test_charset_iconv_v2_ansi)
-TEST_FUNC(test_charset_iconv_v2_ansiout)
+TEST_FUNC(test_charset_iconv_v2_utf8_ansi)
+TEST_FUNC(test_charset_iconv_v2_ansi_utf8)
 #endif
+
+TEST_FUNC(test_charset_iconv_v2_utf8_overlong)
+TEST_FUNC(test_charset_iconv_v2_utf16_truncated)
 
 TEST_FUNC(test_charset_compose_to_set)
 TEST_FUNC(test_charset_case_fold_to_set)

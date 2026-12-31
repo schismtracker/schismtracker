@@ -41,6 +41,13 @@
 		x = charset_iconv_v2_open(inset, outset, 0); \
 		REQUIRE(x);
 
+/* Does no checks */
+#define TEST_CHARSET_ICONV_V2_END_FAIL \
+		charset_iconv_v2_close(x); \
+	\
+		RETURN_PASS; \
+	}
+
 #define TEST_CHARSET_ICONV_V2_END \
 		ASSERT(inbufptr == (inbuf + sizeof(inbuf))); \
 		ASSERT(inbufsz == 0); \
@@ -48,25 +55,46 @@
 		ASSERT(outbufsz == 0); \
 	\
 		ASSERT(memcmp(expect, outbuf, sizeof(outbuf)) == 0); \
-	\
-		charset_iconv_v2_close(x); \
-	\
-		RETURN_PASS; \
-	}
+	TEST_CHARSET_ICONV_V2_END_FAIL
 
 #define TEST_STRING \
 	"Hello, this is my test string in UTF-8 encoding\n" \
 	"\0That is a NUL terminator to make sure we can properly" \
 	"convert even after a NUL byte is encountered"
 
-TEST_CHARSET_ICONV_V2_BEGIN(, CHARSET_UTF8, CHARSET_CP437, TEST_STRING, TEST_STRING)
-{
-	charset_error_t r;
+#define TEST_CHARSET_ICONV_V2(NAME, CHARSET_IN, CHARSET_OUT, DATA_IN, DATA_OUT) \
+	TEST_CHARSET_ICONV_V2_BEGIN(NAME, CHARSET_IN, CHARSET_OUT, DATA_IN, DATA_OUT) \
+	{ \
+		charset_error_t r; \
+	\
+		r = charset_iconv_v2(x, &inbufptr, &inbufsz, &outbufptr, &outbufsz); \
+		ASSERT_PRINTF(r >= 0, "%d", (int)r); \
+	} \
+	TEST_CHARSET_ICONV_V2_END
 
-	r = charset_iconv_v2(x, &inbufptr, &inbufsz, &outbufptr, &outbufsz);
-	ASSERT_PRINTF(r >= 0, "%d", (int)r);
-}
-TEST_CHARSET_ICONV_V2_END
+#define TEST_CHARSET_ICONV_V2_TWOWAY(LOWER_IN, LOWER_OUT, CHARSET_IN, CHARSET_OUT, DATA_IN, DATA_OUT) \
+	TEST_CHARSET_ICONV_V2(_##LOWER_IN##_##LOWER_OUT, CHARSET_IN, CHARSET_OUT, DATA_IN, DATA_OUT) \
+	TEST_CHARSET_ICONV_V2(_##LOWER_OUT##_##LOWER_IN, CHARSET_OUT, CHARSET_IN, DATA_OUT, DATA_IN)
+
+/* Unicode... */
+TEST_CHARSET_ICONV_V2_TWOWAY(utf8, utf16le, CHARSET_UTF8, CHARSET_UTF16LE, "\xC3\xA2", "\xE2\x00\0")
+TEST_CHARSET_ICONV_V2_TWOWAY(utf8, utf16be, CHARSET_UTF8, CHARSET_UTF16BE, "\xC3\xA2", "\0\xE2\0")
+TEST_CHARSET_ICONV_V2_TWOWAY(utf8, ucs4le, CHARSET_UTF8, CHARSET_UCS4LE, "\xC3\xA2", "\xE2\0\0\0\0\0\0")
+TEST_CHARSET_ICONV_V2_TWOWAY(utf8, ucs4be, CHARSET_UTF8, CHARSET_UCS4BE, "\xC3\xA2", "\0\0\0\xE2\0\0\0")
+
+/* European languages */
+TEST_CHARSET_ICONV_V2_TWOWAY(cp437, ucs4be, CHARSET_CP437, CHARSET_UCS4BE, "\x80", "\x00\x00\x00\xC7\x00\x00\x00")
+TEST_CHARSET_ICONV_V2(_windows1252_ucs4be, CHARSET_WINDOWS1252, CHARSET_UCS4BE, "\x80", "\x00\x00\x20\xAC\x00\x00\x00")
+
+#ifdef SCHISM_WIN32
+/* FIXME: Find some way to tell the ANSI code that we're running
+ * a test, and to always assume Windows-1252; this would allow
+ * testing the non-ASCII chars */
+TEST_CHARSET_ICONV_V2_TWOWAY(utf8, ansi, CHARSET_UTF8, CHARSET_ANSI, "himynameiscarmenwinstead", "himynameiscarmenwinstead")
+#endif
+
+/* ------------------------------------------- */
+/* Proper recovery from failure conditions. */
 
 /* Like the above, but also tests calling between each char */
 TEST_CHARSET_ICONV_V2_BEGIN(_partialbyte, CHARSET_UTF8, CHARSET_CP437, TEST_STRING, TEST_STRING)
@@ -109,26 +137,19 @@ TEST_CHARSET_ICONV_V2_BEGIN(_partialcode, CHARSET_UTF8, CHARSET_UTF16BE, "\xC3\x
 }
 TEST_CHARSET_ICONV_V2_END
 
-#ifdef SCHISM_WIN32
-/* FIXME: Find some way to tell the ANSI code that we're running
- * a test, and to always assume Windows-1252; this would allow
- * testing the non-ASCII chars */
+/* ------------------------------------------- */
+/* Proper decode failures; reject invalid encodings */
 
-TEST_CHARSET_ICONV_V2_BEGIN(_ansi, CHARSET_ANSI, CHARSET_UTF8, "himynameiscarmenwinstead", "himynameiscarmenwinstead")
-{
-	charset_error_t r;
+#define TEST_CHARSET_ICONV_V2_INVALID(NAME, CHARSET_IN, DATA_IN) \
+	/* Reject overlong UTF-8 encodings */ \
+	TEST_CHARSET_ICONV_V2_BEGIN(NAME, CHARSET_IN, CHARSET_UCS4LE, DATA_IN, "\0\0\0\0\0\0\0\0\0\0\0\0\0") \
+	{ \
+		charset_error_t rc; \
+	\
+		rc = charset_iconv_v2(x, &inbufptr, &inbufsz, &outbufptr, &outbufsz); \
+		ASSERT_PRINTF(rc == CHARSET_ERROR_DECODE, "%d", (int)rc); \
+	} \
+	TEST_CHARSET_ICONV_V2_END_FAIL
 
-	r = charset_iconv_v2(x, &inbufptr, &inbufsz, &outbufptr, &outbufsz);
-	ASSERT_PRINTF(r >= 0, "%d", (int)r);
-}
-TEST_CHARSET_ICONV_V2_END
-
-TEST_CHARSET_ICONV_V2_BEGIN(_ansiout, CHARSET_UTF8, CHARSET_ANSI, "himynameiscarmenwinstead", "himynameiscarmenwinstead")
-{
-	charset_error_t r;
-
-	r = charset_iconv_v2(x, &inbufptr, &inbufsz, &outbufptr, &outbufsz);
-	ASSERT_PRINTF(r >= 0, "%d", (int)r);
-}
-TEST_CHARSET_ICONV_V2_END
-#endif
+TEST_CHARSET_ICONV_V2_INVALID(_utf8_overlong, CHARSET_UTF8, "\xC0\xAF")
+TEST_CHARSET_ICONV_V2_INVALID(_utf16_truncated, CHARSET_UTF16BE, "\xD8\x00\x00\x0A\0")
