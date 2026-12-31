@@ -106,10 +106,12 @@ do { \
 		BITARRAY_SET(features, (BIT)); \
 } while (0)
 
+	/* FIXME mac os decided it was a good idea to lie about these. */
 	CPU_FEATURE("altivec", CPU_FEATURE_ALTIVEC);
 	CPU_FEATURE("sse2", CPU_FEATURE_SSE2);
 	CPU_FEATURE("avx2", CPU_FEATURE_AVX2);
 	CPU_FEATURE("avx512bw", CPU_FEATURE_AVX512BW); /* XXX is this correct? */
+	CPU_FEATURE("neon", CPU_FEATURE_NEON);
 
 # undef CPU_FEATURE
 

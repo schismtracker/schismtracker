@@ -42,6 +42,9 @@ enum {
 	CPU_FEATURE_VSX,
 */
 
+	/* ARM */
+	CPU_FEATURE_NEON,
+
 	CPU_FEATURE_MAX_,
 };
 
