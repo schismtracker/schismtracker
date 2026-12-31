@@ -34,7 +34,7 @@ testresult_t test_charset_compose_to_set(void)
 	composed = charset_compose_to_set("\x61\xCC\x88", CHARSET_UTF8, CHARSET_UTF8);
 	REQUIRE(composed);
 
-	ASSERT(strcmp(composed, "\xC3\xA4") == 0);
+	ASSERT_PRINTF(strcmp(composed, "\xC3\xA4") == 0, "%s\n", composed);
 
 	/* Don't care about memleaks if the assert fails */
 	free(composed);
@@ -50,7 +50,7 @@ testresult_t test_charset_case_fold_to_set(void)
 	folded = charset_case_fold_to_set("\xC3\x84", CHARSET_UTF8, CHARSET_UTF8);
 	REQUIRE(folded);
 
-	ASSERT(strcmp(folded, "\x61\xCC\x88") == 0);
+	ASSERT_PRINTF(strcmp(folded, "\x61\xCC\x88") == 0, "%s\n", folded);
 
 	free(folded);
 

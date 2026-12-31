@@ -118,6 +118,16 @@ AC_ARG_ENABLE(opl2,
 	USE_OPL2=$enableval,
 	USE_OPL2=no)
 
+AC_ARG_WITH([utf8proc],
+	[AS_HELP_STRING([--with-utf8proc],[Use utf8proc for Unicode processing @<:@default=check@:>@])],
+	[],
+	[with_utf8proc=check])
+
+AC_ARG_WITH([icu],
+	[AS_HELP_STRING([--with-icu],[Use ICU for Unicode processing @<:@default=check@:>@])],
+	[],
+	[with_icu=check])
+
 AC_ARG_WITH([flac],
 	[AS_HELP_STRING([--with-flac],[Build with FLAC support @<:@default=check@:>@])],
 	[],
@@ -330,13 +340,35 @@ PKG_PROG_PKG_CONFIG([0.9.0], [
 ])
 
 dnl Unicode crap
-PKG_CHECK_MODULES([UTF8PROC], [libutf8proc], [utf8proc_found=yes], [utf8proc_found=no])
-if test "x$utf8proc_found" = "xno"; then
-	AC_MSG_ERROR([*** Failed to find utf8proc])
+
+AM_CONDITIONAL([USE_UTF8PROC], [false])
+AM_CONDITIONAL([USE_ICU], [false])
+
+if test "x$with_utf8proc" = "xyes" && test "x$with_icu" = "xyes"; then
+	AC_MSG_ERROR([*** Only one Unicode library can be enabled at a time])
 fi
 
-AC_SUBST([UTF8PROC_CFLAGS])
-AC_SUBST([UTF8PROC_LIBS])
+if test "x$with_utf8proc" = "xyes" || (test "x$with_utf8proc" = "xcheck" && ! test "x$with_icu" = "xyes"); then
+	PKG_CHECK_MODULES([UTF8PROC], [libutf8proc], [utf8proc_found=yes], [utf8proc_found=no])
+fi
+
+if test "x$with_icu" = "xyes" || (test "x$with_icu" = "xcheck" && ! test "x$with_utf8proc" = "xyes"); then
+	PKG_CHECK_MODULES([ICU], [icu-uc], [icu_found=yes], [icu_found=no])
+fi
+
+if test "x$utf8proc_found" = "xyes"; then
+	AC_SUBST([UTF8PROC_CFLAGS])
+	AC_SUBST([UTF8PROC_LIBS])
+	AM_CONDITIONAL([USE_UTF8PROC], [true])
+	AC_DEFINE([USE_UTF8PROC], [1], [ ])
+elif test "x$icu_found" = "xyes"; then
+	AC_SUBST([ICU_CFLAGS])
+	AC_SUBST([ICU_LIBS])
+	AM_CONDITIONAL([USE_ICU], [true])
+	AC_DEFINE([USE_ICU], [1], [ ])
+else
+	AC_MSG_ERROR([*** Failed to find a suitable Unicode processing library])
+fi
 
 dnl Functions
 AC_CHECK_FUNCS(alloca strchr memmove strerror strtol strcasecmp strncasecmp strverscmp stricmp strnicmp _stricmp _strnicmp strcasestr asprintf vasprintf snprintf vsnprintf memcmp nice setenv unsetenv dup fnmatch mkstemp localtime_r umask execl posix_spawn fork waitid waitpid nanosleep usleep access getopt_long fdopen tzset putenv chmod posix_spawn_file_actions_addchdir posix_spawn_file_actions_addchdir_np sysconf mprotect)

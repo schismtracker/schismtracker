@@ -560,6 +560,16 @@ endif
 
 endif
 
+if USE_UTF8PROC
+cflags_utf8proc=$(UTF8PROC_CFLAGS)
+lib_utf8proc=$(UTF8PROC_LIBS)
+endif
+
+if USE_ICU
+cflags_icu=$(ICU_CFLAGS)
+lib_icu=$(ICU_LIBS)
+endif
+
 if USE_NETWORK
 cflags_network=
 libs_network=$(NETWORK_LIBS)
@@ -764,9 +774,9 @@ component_cflags = $(cflags_alsa) $(cflags_oss) \
 	$(cflags_version) $(cflags_win32) $(cflags_wii) \
 	$(cflags_macosx) $(cflags_flac) $(cflags_jack) \
 	$(cflags_wiiu) $(cflags_macos) $(cflags_os2) \
-	$(cflags_xbox) $(UTF8PROC_CFLAGS) $(cflags_avformat) \
+	$(cflags_xbox) $(cflags_utf8proc) $(cflags_avformat) \
 	$(cflags_sawa) $(cflags_zlib) $(cflags_bzip2) \
-	$(cflags_lzma) $(cflags_zstd)
+	$(cflags_lzma) $(cflags_zstd) $(cflags_icu)
 schismtracker_CPPFLAGS = -I$(srcdir)/include -I. $(cppflags_wii) $(cppflags_wiiu)
 schismtracker_CFLAGS = $(AM_CFLAGS) $(component_cflags)
 schismtracker_OBJCFLAGS = $(AM_OBJCFLAGS) $(component_cflags)
@@ -776,7 +786,7 @@ schismtracker_LDADD = $(LIBM) $(libs_sdl3) \
 	$(libs_x11) $(libs_wii) $(libs_wiiu) \
 	$(libs_jack) $(libs_macosx) $(lib_asound) \
 	$(lib_win32) $(libs_network) $(libs_flac) \
-	$(lib_mediafoundation) $(UTF8PROC_LIBS) \
+	$(lib_mediafoundation) $(lib_utf8proc) $(lib_icu) \
 	$(lib_gstreamer) \
 	$(libs_sdl2) $(libs_sdl12) $(libs_macos) \
 	$(libs_os2) $(libs_xbox) $(libs_avformat) \
