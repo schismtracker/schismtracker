@@ -48,6 +48,39 @@ static void swab_le(void *data, size_t len)
 # define swab_le(d,l) ((void)0)
 #endif
 
+#define CSF_WRITE_SAMPLE_TEST(NAME, DISKDATA, SMPDATA, SAMPLES, SIZE_MULTIPLIER, FLAGS, SMPFLAGS) \
+	SCHISM_STATIC_ASSERT((sizeof(SMPDATA) - 1) == (SAMPLES * SIZE_MULTIPLIER), "size doesn't match up"); \
+	\
+	testresult_t test_csf_write_sample_##NAME(void) \
+	{ \
+		disko_t ds; \
+		song_sample_t smp; \
+	\
+		REQUIRE(smp.data = csf_allocate_sample(sizeof(SMPDATA) - 1)); \
+		memcpy(smp.data, SMPDATA, sizeof(SMPDATA) - 1); \
+		smp.flags = (SMPFLAGS); \
+		smp.length = (SAMPLES); \
+	\
+		/* Swab it if necessary */ \
+		if (smp.flags & CHN_16BIT) \
+			swab_le(smp.data, SAMPLES * SIZE_MULTIPLIER); \
+	\
+		REQUIRE(disko_memopen(&ds) >= 0); \
+	\
+		/* This mask param is so uniquely dumb. It's only for .mod!
+		 * Why don't we just do it in that code instead! */ \
+		ASSERT(csf_write_sample(&ds, &smp, FLAGS, UINT32_MAX) == (sizeof(DISKDATA) - 1)); \
+	\
+		csf_free_sample(smp.data); \
+	\
+		ASSERT_PRINTF(ds.length == (sizeof(DISKDATA) - 1), "%" PRIuSZ, ds.length); \
+		ASSERT(memcmp(ds.data, DISKDATA, sizeof(DISKDATA) - 1) == 0); \
+	\
+		disko_memclose(&ds, 0); \
+	\
+		RETURN_PASS; \
+	}
+
 /* that boy ain't right */
 #define CSF_READ_SAMPLE_TEST(NAME, DATA, OUTDATA, SAMPLES, SIZE_MULTIPLIER, FLAGS) \
 	SCHISM_STATIC_ASSERT((sizeof(OUTDATA) - 1) == (SAMPLES * SIZE_MULTIPLIER), "size doesn't match up"); \
@@ -76,38 +109,42 @@ static void swab_le(void *data, size_t len)
 		RETURN_PASS; \
 	}
 
+#define CSF_READ_WRITE_SAMPLE_TEST(NAME, DATA, OUTDATA, SAMPLES, SIZE_MULTIPLIER, FLAGS) \
+	CSF_READ_SAMPLE_TEST(NAME, DATA, OUTDATA, SAMPLES, SIZE_MULTIPLIER, FLAGS) \
+	CSF_WRITE_SAMPLE_TEST(NAME, DATA, OUTDATA, SAMPLES, SIZE_MULTIPLIER, FLAGS, ((((FLAGS) & SF_BIT_MASK) > SF_8) ? CHN_16BIT : 0) | ((((FLAGS) & SF_CHN_MASK) != SF_M) ? CHN_STEREO : 0))
+
 /* 8-bit */
-CSF_READ_SAMPLE_TEST(s8m, "\x80\x81", "\x80\x81", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u8m, "\x80\x81", "\x00\x01", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d8m, "\x01\x02", "\x01\x03", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s8si, "\x80\x81\x80\x81", "\x80\x81\x80\x81", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u8si, "\x80\x81\x80\x81", "\x00\x01\x00\x01", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d8si, "\x01\x81\x02\x03", "\x01\x81\x03\x84", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s8ss, "\x80\x81\x80\x81", "\x80\x80\x81\x81", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u8ss, "\x80\x81\x80\x81", "\x00\x00\x01\x01", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d8ss, "\x01\x81\x02\x03", "\x01\x02\x82\x05", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s8m, "\x80\x81", "\x80\x81", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u8m, "\x80\x81", "\x00\x01", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d8m, "\x01\x02", "\x01\x03", 2, 1, SF_LE | SF_M | SF_8 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s8si, "\x80\x81\x80\x81", "\x80\x81\x80\x81", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u8si, "\x80\x81\x80\x81", "\x00\x01\x00\x01", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d8si, "\x01\x81\x02\x03", "\x01\x81\x03\x84", 2, 2, SF_LE | SF_SI | SF_8 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s8ss, "\x80\x81\x80\x81", "\x80\x80\x81\x81", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u8ss, "\x80\x81\x80\x81", "\x00\x00\x01\x01", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d8ss, "\x01\x81\x02\x03", "\x01\x02\x82\x05", 2, 2, SF_LE | SF_SS | SF_8 | SF_PCMD);
 
 /* 16-bit little endian */
-CSF_READ_SAMPLE_TEST(s16lem, "\x00\x80\x00\x81", "\x00\x80\x00\x81", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16lem, "\x00\x80\x00\x81", "\x00\x00\x00\x01", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16lem, "\x00\x01\x00\x02", "\x00\x01\x00\x03", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s16lesi, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x80\x00\x81\x00\x80\x00\x81", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16lesi, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x00\x00\x01\x00\x00\x00\x01", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16lesi, "\x00\x01\x00\x81\x00\x02\x00\x03", "\x00\x01\x00\x81\x00\x03\x00\x84", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s16less, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x80\x00\x80\x00\x81\x00\x81", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16less, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x00\x00\x00\x00\x01\x00\x01", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16less, "\x00\x01\x00\x81\x00\x02\x00\x03", "\x00\x01\x00\x02\x00\x82\x00\x05", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16lem, "\x00\x80\x00\x81", "\x00\x80\x00\x81", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16lem, "\x00\x80\x00\x81", "\x00\x00\x00\x01", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16lem, "\x00\x01\x00\x02", "\x00\x01\x00\x03", 2, 2, SF_LE | SF_M | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16lesi, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x80\x00\x81\x00\x80\x00\x81", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16lesi, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x00\x00\x01\x00\x00\x00\x01", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16lesi, "\x00\x01\x00\x81\x00\x02\x00\x03", "\x00\x01\x00\x81\x00\x03\x00\x84", 2, 4, SF_LE | SF_SI | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16less, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x80\x00\x80\x00\x81\x00\x81", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16less, "\x00\x80\x00\x81\x00\x80\x00\x81", "\x00\x00\x00\x00\x00\x01\x00\x01", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16less, "\x00\x01\x00\x81\x00\x02\x00\x03", "\x00\x01\x00\x02\x00\x82\x00\x05", 2, 4, SF_LE | SF_SS | SF_16 | SF_PCMD);
 
 /* 16-bit big endian */
-CSF_READ_SAMPLE_TEST(s16bem, "\x80\x00\x81\x00", "\x00\x80\x00\x81", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16bem, "\x80\x00\x81\x00", "\x00\x00\x00\x01", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16bem, "\x01\x00\x02\x00", "\x00\x01\x00\x03", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s16besi, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x80\x00\x81\x00\x80\x00\x81", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16besi, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x00\x00\x01\x00\x00\x00\x01", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16besi, "\x01\x00\x81\x00\x02\x00\x03\x00", "\x00\x01\x00\x81\x00\x03\x00\x84", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMD);
-CSF_READ_SAMPLE_TEST(s16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x80\x00\x80\x00\x81\x00\x81", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMS);
-CSF_READ_SAMPLE_TEST(u16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x00\x00\x00\x00\x01\x00\x01", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMU);
-CSF_READ_SAMPLE_TEST(d16bess, "\x01\x00\x81\x00\x02\x00\x03\x00", "\x00\x01\x00\x02\x00\x82\x00\x05", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16bem, "\x80\x00\x81\x00", "\x00\x80\x00\x81", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16bem, "\x80\x00\x81\x00", "\x00\x00\x00\x01", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16bem, "\x01\x00\x02\x00", "\x00\x01\x00\x03", 2, 2, SF_BE | SF_M | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16besi, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x80\x00\x81\x00\x80\x00\x81", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16besi, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x00\x00\x01\x00\x00\x00\x01", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16besi, "\x01\x00\x81\x00\x02\x00\x03\x00", "\x00\x01\x00\x81\x00\x03\x00\x84", 2, 4, SF_BE | SF_SI | SF_16 | SF_PCMD);
+CSF_READ_WRITE_SAMPLE_TEST(s16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x80\x00\x80\x00\x81\x00\x81", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMS);
+CSF_READ_WRITE_SAMPLE_TEST(u16bess, "\x80\x00\x81\x00\x80\x00\x81\x00", "\x00\x00\x00\x00\x00\x01\x00\x01", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMU);
+CSF_READ_WRITE_SAMPLE_TEST(d16bess, "\x01\x00\x81\x00\x02\x00\x03\x00", "\x00\x01\x00\x02\x00\x82\x00\x05", 2, 4, SF_BE | SF_SS | SF_16 | SF_PCMD);
 
 /* 32-bit floating point */
 CSF_READ_SAMPLE_TEST(f32bem, "\xbf\x80\x00\x00\x3f\x80\x00\x00", "\x00\x80\xFF\x7F", 2, 2, SF_BE | SF_M | SF_32 | SF_IEEE);
