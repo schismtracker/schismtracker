@@ -826,7 +826,8 @@ schismtrackertest_SOURCES = \
 	test/cases/version.c		\
 	test/cases/charset.c		\
 	test/cases/charset_unicode.c		\
-	test/cases/charset_stdlib.c
+	test/cases/charset_stdlib.c	\
+	test/cases/xpmdata.c
 
 # err, this is flaky, but okay for now i guess
 mains =									\

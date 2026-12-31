@@ -294,4 +294,6 @@ TEST_FUNC(test_iff_chunk_peek_ex_middle)
 TEST_FUNC(test_iff_chunk_peek_ex_end_of_file)
 TEST_FUNC(test_iff_chunk_peek_ex_truncated)
 
+TEST_FUNC(test_xpmdata)
+
 #undef TEST_FUNC
