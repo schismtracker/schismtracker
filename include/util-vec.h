@@ -29,8 +29,8 @@ typedef void (*minmax_8_final_spec)(const int8_t *amin, const int8_t *amax, int8
 typedef void (*minmax_16_final_spec)(const int16_t *amin, const int16_t *amax, int16_t *pmin, int16_t *pmax, size_t sz, size_t stride);
 typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, int32_t *pmin, int32_t *pmax, size_t sz, size_t stride);
 
-#define MINMAX_INTRINSICS_EX_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, CAST) \
-	__attribute__((__target__(#TARGET))) \
+#define MINMAX_INTRINSICS_EX_EX(EXTERN, ATTRIBUTES, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, CAST) \
+	ATTRIBUTES \
 	EXTERN void minmax_##BITS##_##NAME(const int##BITS##_t *buf, size_t len, int##BITS##_t *min, int##BITS##_t *max, size_t stride, \
 		minmax_##BITS##_final_spec final) \
 	{ \
@@ -85,7 +85,7 @@ typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, i
 	}
 
 #define MINMAX_INTRINSICS_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE) \
-	MINMAX_INTRINSICS_EX_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, TYPE *)
+	MINMAX_INTRINSICS_EX_EX(EXTERN, __attribute__((__target__(#TARGET))), NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, TYPE *)
 
 #define MINMAX_INTRINSICS(TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE) \
 	MINMAX_INTRINSICS_EX(static, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE)

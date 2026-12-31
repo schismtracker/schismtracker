@@ -392,15 +392,15 @@ MINMAX_INTRINSICS(avx512bw, avx512bw, __m512i, 16, 32,
 # elif (defined(__ARM_NEON) || defined(__ARM_NEON)) && defined(SCHISM_NEON)
 #  include <arm_neon.h>
 
-MINMAX_INTRINSICS_EX_EX(static, neon, neon, int8x16_t, 8, 16,
+MINMAX_INTRINSICS_EX_EX(static, /* nothing */, neon, int8x16_t, 8, 16,
 	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
 	vdupq_n_s8, vld1q_s8, vminq_s8, vmaxq_s8, vst1q_s8, int8_t *)
 
-MINMAX_INTRINSICS_EX_EX(static, neon, neon, int16x8_t, 16, 8,
+MINMAX_INTRINSICS_EX_EX(static, /* nothing */, neon, int16x8_t, 16, 8,
 	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
 	vdupq_n_s16, vld1q_s16, vminq_s16, vmaxq_s16, vst1q_s16, int16_t *)
 
-MINMAX_INTRINSICS_EX_EX(static, neon, neon, int32x4_t, 32, 4,
+MINMAX_INTRINSICS_EX_EX(static, /* nothing */, neon, int32x4_t, 32, 4,
 	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
 	vdupq_n_s32, vld1q_s32, vminq_s32, vmaxq_s32, vst1q_s32, int32_t *)
 
