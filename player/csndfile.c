@@ -1035,28 +1035,27 @@ error_8bss:
 			break;
 
 		if (len > 3*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
-			int32_t max = 0xFF;
-			int32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
+			uint32_t max = 0;
+			uint32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
 			const int64_t start = slurp_tell(fp);
 			unsigned char src[3];
 
 			for (uint32_t j = 0; j < len; j += 3) {
 				slurp_read(fp, src, sizeof(src));
 
-				int32_t l = ((flags & SF_END_MASK) == SF_BE)
+				uint32_t l = ((flags & SF_END_MASK) == SF_BE)
 					? ((((src[0] << 8) | src[1]) << 8) | src[2]) << 8
 					: ((((src[2] << 8) | src[1]) << 8) | src[0]) << 8;
 				l += iadd;
 
-				l = rshift_signed(l, 8);
+				l = babs32((int32_t)l);
 
 				if (l > max) max = l;
-				if (-l > max) max = -l;
 			}
 
 			slurp_seek(fp, start, SEEK_SET);
 
-			max = rshift_signed(max, 7) + 1;
+			max >>= 15;
 			int16_t *dest = (int16_t *)sample->data;
 			iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
 
@@ -1068,7 +1067,7 @@ error_8bss:
 					: ((((src[2] << 8) | src[1]) << 8) | src[0]) << 8;
 				l += iadd;
 
-				*dest++ = (int16_t)(l / max);
+				*dest++ = (int32_t)l / (int32_t)max;
 			}
 		}
 		break;
@@ -1090,35 +1089,44 @@ error_8bss:
 			break;
 
 		if (len > 4*(((flags & SF_CHN_MASK) == SF_SI) ? 2 : 1)) {
-			int32_t max = 0xFFFF;
-			int32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
+			uint32_t max = 0;
+			uint32_t iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? 0x80000000 : 0;
 			const int64_t start = slurp_tell(fp);
 
 			for (uint32_t j = 0; j < len; j += 4) {
-				int32_t l;
+				uint32_t l;
 				slurp_read(fp, &l, sizeof(&l));
 
-				l = ((flags & SF_END_MASK) == SF_BE) ? (int32_t)bswapBE32(l) : bswapLE32(l);
+				l = ((flags & SF_END_MASK) == SF_BE) ? bswapBE32(l) : bswapLE32(l);
 				l += iadd;
 
+				/* collect maximum value */
+				l = babs32((int32_t)l);
 				if (l > max) max = l;
-				if (-l > max) max = -l;
 			}
 
 			slurp_seek(fp, start, SEEK_SET);
 
-			max = rshift_signed(max, 15) + 1;
+			/* maximum value of max now is 0x80000000
+			 * so we have to scale it down to where
+			 *   INT32_MIN / x = INT16_MIN
+			 * x happens to be exactly 0x10000, and can
+			 * be represented via a right shift of 15 */
+			max >>= 15;
+			/* avoid division by zero */
+			if (!max) max = 1;
+
 			int16_t *dest = (int16_t *)sample->data;
-			iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
+			iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? 0x80000000 : 0;
 
 			for (uint32_t k = 0; k < len; k += 4) {
-				int32_t l;
+				uint32_t l;
 				slurp_read(fp, &l, sizeof(l));
 
 				l = ((flags & SF_END_MASK) == SF_BE) ? (int32_t)bswapBE32(l) : bswapLE32(l);
 				l += iadd;
 
-				*dest++ = (int16_t)(l / max);
+				*dest++ = (int32_t)l / (int32_t)max;
 			}
 		}
 		break;

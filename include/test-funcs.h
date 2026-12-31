@@ -360,6 +360,7 @@ TEST_FUNC(test_csf_read_sample_s24lem)
 TEST_FUNC(test_csf_read_sample_u24lem)
 TEST_FUNC(test_csf_read_sample_s24lesi)
 TEST_FUNC(test_csf_read_sample_u24lesi)
+TEST_FUNC(test_csf_read_sample_s24lem_zero)
 
 TEST_FUNC(test_csf_read_sample_s24bem)
 TEST_FUNC(test_csf_read_sample_u24bem)
