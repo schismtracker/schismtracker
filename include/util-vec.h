@@ -29,7 +29,7 @@ typedef void (*minmax_8_final_spec)(const int8_t *amin, const int8_t *amax, int8
 typedef void (*minmax_16_final_spec)(const int16_t *amin, const int16_t *amax, int16_t *pmin, int16_t *pmax, size_t sz, size_t stride);
 typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, int32_t *pmin, int32_t *pmax, size_t sz, size_t stride);
 
-#define MINMAX_INTRINSICS_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE) \
+#define MINMAX_INTRINSICS_EX_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, CAST) \
 	__attribute__((__target__(#TARGET))) \
 	EXTERN void minmax_##BITS##_##NAME(const int##BITS##_t *buf, size_t len, int##BITS##_t *min, int##BITS##_t *max, size_t stride, \
 		minmax_##BITS##_final_spec final) \
@@ -59,7 +59,7 @@ typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, i
 			for (xlen = len / SIZE; xlen > 0; xlen--) { \
 				TYPE x; \
 \
-				x = LOADU((const TYPE *)buf); \
+				x = LOADU((const CAST)buf); \
 				PREPROCESS \
 \
 				vmin = MIN(vmin, x); \
@@ -74,8 +74,8 @@ typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, i
 \
 			/* TODO: do this in the actual vector so that \
 			 * we can just extract the first value */ \
-			STORE((TYPE *)amin, vmin); \
-			STORE((TYPE *)amax, vmax); \
+			STORE((CAST)amin, vmin); \
+			STORE((CAST)amax, vmax); \
 \
 			final(amin, amax, min, max, SIZE, stride); \
 		} \
@@ -83,6 +83,9 @@ typedef void (*minmax_32_final_spec)(const int32_t *amin, const int32_t *amax, i
 		/* we can just reuse the same function */ \
 		final(buf, buf, min, max, len, stride); \
 	}
+
+#define MINMAX_INTRINSICS_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE) \
+	MINMAX_INTRINSICS_EX_EX(EXTERN, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE, TYPE *)
 
 #define MINMAX_INTRINSICS(TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE) \
 	MINMAX_INTRINSICS_EX(static, TARGET, NAME, TYPE, BITS, SIZE, VARS, PREFIX, SUFFIX, PREPROCESS, SET1, LOADU, MIN, MAX, STORE)

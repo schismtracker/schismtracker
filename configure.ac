@@ -1316,13 +1316,13 @@ SCHISM_CHECK_WIN32_ATOMICS([32], [])
 SCHISM_CHECK_WIN32_ATOMICS([64], [64])
 
 dnl --------------------------------------------------------------------------
-dnl check for a target. TARGET is what to pass to the compiler, and NAME is
-dnl what to append to SCHISM_ to #define
+dnl check for a target. TARGET is what to pass to the compiler, DEFINE is what
+dnl to #define as 1, and NAME is the user-visible name
 
-# SCHISM_CHECK_TARGET(TARGET, NAME, ADDCFLAGS, PROGRAM)
-# -----------------------------------------------------
+# SCHISM_CHECK_TARGET(TARGET, DEFINE, ADDCFLAGS, PROGRAM, NAME)
+# -------------------------------------------------------------
 AC_DEFUN([SCHISM_CHECK_TARGET], [
-	AC_MSG_CHECKING([for $1 support])
+	AC_MSG_CHECKING([for $5 support])
 	old_CFLAGS="$CFLAGS"
 	CFLAGS="$CFLAGS $1 $3"
 	AC_COMPILE_IFELSE(
@@ -1332,7 +1332,7 @@ AC_DEFUN([SCHISM_CHECK_TARGET], [
 	AC_MSG_RESULT([$have_compile_flag])
 	CFLAGS="$old_CFLAGS"
 	if test "x$have_compile_flag" = "xyes"; then
-		AC_DEFINE([$2], [1], [$1 support])
+		AC_DEFINE([$2], [1], [$5 support])
 		CFLAGS="$CFLAGS $3"
 	fi
 ])
@@ -1344,7 +1344,7 @@ extern __m128i test(__m128i a, __m128i b)
 {
 	return _mm_min_epu8(a, b);
 }
-]])
+]], [SSE2])
 SCHISM_CHECK_TARGET([-msse4.1],   [SCHISM_SSE41],    [],
 [[
 #include <immintrin.h>
@@ -1352,7 +1352,7 @@ extern __m128i test(__m128i a, __m128i b)
 {
 	return _mm_min_epi8(a, b);
 }
-]])
+]], [SSE4.1])
 SCHISM_CHECK_TARGET([-mavx2],     [SCHISM_AVX2],     [],
 [[
 #include <immintrin.h>
@@ -1360,7 +1360,7 @@ extern __m256i test(__m256i a, __m256i b)
 {
 	return _mm256_min_epi8(a, b);
 }
-]])
+]], [AVX2])
 SCHISM_CHECK_TARGET([-mavx512bw], [SCHISM_AVX512BW], [],
 [[
 #include <immintrin.h>
@@ -1368,7 +1368,7 @@ extern __m512i test(__m512i a, __m512i b)
 {
 	return _mm512_min_epi8(a, b);
 }
-]])
+]], [AVX512BW])
 SCHISM_CHECK_TARGET([-maltivec],  [SCHISM_ALTIVEC],  [-mabi=altivec],
 [[
 #include <altivec.h>
@@ -1376,8 +1376,16 @@ extern vector signed char test(vector signed char a, vector signed char b)
 {
 	return vec_min(a, b);
 }
-]])
+]], [AltiVec])
 AM_CONDITIONAL([SCHISM_ALTIVEC], [test "x$have_compile_flag" = "xyes"])
+SCHISM_CHECK_TARGET([], [SCHISM_NEON], [],
+[[
+#include <arm_neon.h>
+extern int8x16_t test(int8x16_t a, int8x16_t b)
+{
+	return vminq_s8(a, b);
+}
+]], [ARM NEON])
 
 dnl --------------------------------------------------------------------------
 dnl check for #pragma pack(push, 1) support

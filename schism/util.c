@@ -389,6 +389,22 @@ MINMAX_INTRINSICS(avx512bw, avx512bw, __m512i, 16, 32,
 # elif (defined(__powerpc__) || defined(__ppc__) || defined(__ppc64__)) && defined(SCHISM_ALTIVEC)
 /* defined in util-altivec.c */
 #   define MINMAX_ALTIVEC
+# elif (defined(__ARM_NEON) || defined(__ARM_NEON)) && defined(SCHISM_NEON)
+#  include <arm_neon.h>
+
+MINMAX_INTRINSICS_EX_EX(static, neon, neon, int8x16_t, 8, 16,
+	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
+	vdupq_n_s8, vld1q_s8, vminq_s8, vmaxq_s8, vst1q_s8, int8_t *)
+
+MINMAX_INTRINSICS_EX_EX(static, neon, neon, int16x8_t, 16, 8,
+	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
+	vdupq_n_s16, vld1q_s16, vminq_s16, vmaxq_s16, vst1q_s16, int16_t *)
+
+MINMAX_INTRINSICS_EX_EX(static, neon, neon, int32x4_t, 32, 4,
+	/* nothing */, /* nothing */, /* nothing */, /* nothing */,
+	vdupq_n_s32, vld1q_s32, vminq_s32, vmaxq_s32, vst1q_s32, int32_t *)
+
+#   define MINMAX_NEON
 # endif
 #endif
 
@@ -458,6 +474,12 @@ static void minmax_8_p(const int8_t *buf, size_t len, int8_t *min, int8_t *max,
 		return;
 	}
 #endif
+#ifdef MINMAX_NEON
+	if (cpu_has_feature(CPU_FEATURE_NEON)) {
+		minmax_8_neon(buf, len, min, max, stride, final);
+		return;
+	}
+#endif
 
 	final(buf, buf, min, max, len, stride);
 }
@@ -490,6 +512,12 @@ static void minmax_16_p(const int16_t *buf, size_t len, int16_t *min, int16_t *m
 		return;
 	}
 #endif
+#ifdef MINMAX_NEON
+	if (cpu_has_feature(CPU_FEATURE_NEON)) {
+		minmax_16_neon(buf, len, min, max, stride, final);
+		return;
+	}
+#endif
 
 	final(buf, buf, min, max, len, stride);
 }
@@ -497,6 +525,13 @@ static void minmax_16_p(const int16_t *buf, size_t len, int16_t *min, int16_t *m
 static void minmax_32_p(const int32_t *buf, size_t len, int32_t *min, int32_t *max,
 	size_t stride, minmax_32_final_spec final)
 {
+#ifdef MINMAX_NEON
+	if (cpu_has_feature(CPU_FEATURE_NEON)) {
+		minmax_32_neon(buf, len, min, max, stride, final);
+		return;
+	}
+#endif
+
 	/* TODO: vectorized versions. */
 	final(buf, buf, min, max, len, stride);
 }
