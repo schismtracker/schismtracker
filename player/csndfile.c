@@ -1056,6 +1056,8 @@ error_8bss:
 			slurp_seek(fp, start, SEEK_SET);
 
 			max >>= 15;
+			if (!max) max = 1;
+
 			int16_t *dest = (int16_t *)sample->data;
 			iadd = ((flags & SF_ENC_MASK) == SF_PCMU) ? INT32_MIN : 0;
 
