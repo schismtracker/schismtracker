@@ -506,6 +506,8 @@ char *str_concat(const char *s, ...)
 	va_end(ap2);
 	va_end(ap3);
 
+	SCHISM_VLA_FREE(lens);
+
 	return out;
 }
 
