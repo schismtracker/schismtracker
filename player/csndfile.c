@@ -640,12 +640,12 @@ uint32_t csf_write_sample(disko_t *fp, song_sample_t *sample, uint32_t flags, ui
 #define WRITE_SPLIT_SAMPLE(BITS, VARS, LOOPPRE, LOOPPOST, CHANNELS) \
 	do { \
 		int i; \
-		VARS \
 	\
 		len *= CHANNELS; \
 	\
 		for (i = 0; i < CHANNELS; i++) { \
 			const uint##BITS##_t *data = (const uint##BITS##_t *)sample->data + i; \
+			VARS \
 	\
 			for (pos = 0; pos < len; pos += CHANNELS) { \
 				uint##BITS##_t x = data[pos]; \
