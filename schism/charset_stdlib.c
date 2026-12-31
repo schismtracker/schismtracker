@@ -462,10 +462,16 @@ int charset_fnmatch(const void *match, charset_t match_set, const void *str, cha
 		if (!str_ucs4)
 			goto charsetfail;
 	} else {
-		if (charset_iconv(match, &match_ucs4, match_set, CHARSET_UCS4, SIZE_MAX))
+		if (match_set == CHARSET_UCS4)
+			match_ucs4 = match;
+
+		if (str_set == CHARSET_UCS4)
+			str_ucs4 = str;
+
+		if (!match_ucs4 && charset_iconv(match, &match_ucs4, match_set, CHARSET_UCS4, SIZE_MAX))
 			goto charsetfail;
 
-		if (charset_iconv(str, &str_ucs4, str_set, CHARSET_UCS4, SIZE_MAX))
+		if (!str_ucs4 && charset_iconv(str, &str_ucs4, str_set, CHARSET_UCS4, SIZE_MAX))
 			goto charsetfail;
 	}
 
@@ -473,14 +479,14 @@ int charset_fnmatch(const void *match, charset_t match_set, const void *str, cha
 		? 0
 		: charset_fnmatch_impl(match_ucs4, str_ucs4);
 
-	free(match_ucs4);
-	free(str_ucs4);
+	if (match_ucs4 != match) free(match_ucs4);
+	if (str_ucs4 != str) free(str_ucs4);
 
 	return r;
 
 charsetfail:
-	free(match_ucs4);
-	free(str_ucs4);
+	if (match_ucs4 != match) free(match_ucs4);
+	if (str_ucs4 != str) free(str_ucs4);
 
 	/* fall back to the system implementation, if there even is one */
 
