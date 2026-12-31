@@ -326,4 +326,27 @@ TEST_FUNC(test_csf_read_sample_s16bess)
 TEST_FUNC(test_csf_read_sample_u16bess)
 TEST_FUNC(test_csf_read_sample_d16bess)
 
+TEST_FUNC(test_csf_read_sample_f32bem)
+TEST_FUNC(test_csf_read_sample_f32besi)
+TEST_FUNC(test_csf_read_sample_f32bess)
+TEST_FUNC(test_csf_read_sample_f32lem)
+TEST_FUNC(test_csf_read_sample_f32lesi)
+TEST_FUNC(test_csf_read_sample_f32less)
+
+TEST_FUNC(test_csf_read_sample_f64bem)
+TEST_FUNC(test_csf_read_sample_f64besi)
+TEST_FUNC(test_csf_read_sample_f64bess)
+
+TEST_FUNC(test_csf_read_sample_it214_8m)
+TEST_FUNC(test_csf_read_sample_it215_8m)
+TEST_FUNC(test_csf_read_sample_it214_8ss)
+TEST_FUNC(test_csf_read_sample_it215_8ss)
+TEST_FUNC(test_csf_read_sample_it214_16m)
+TEST_FUNC(test_csf_read_sample_it215_16m)
+TEST_FUNC(test_csf_read_sample_it214_16ss)
+TEST_FUNC(test_csf_read_sample_it215_16ss)
+TEST_FUNC(test_csf_read_sample_ptm)
+TEST_FUNC(test_csf_read_sample_mdl_8m)
+TEST_FUNC(test_csf_read_sample_mdl_16m)
+
 #undef TEST_FUNC
