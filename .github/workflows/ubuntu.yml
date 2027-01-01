@@ -101,6 +101,8 @@ jobs:
         id: test
         uses: vmactions/ubuntu-vm@v1
         with:
+          arch: ${{ matrix.arch }}
+          cache-after-prepare: true
           prepare: |
             apt-get update
             apt-get install --fix-missing -y libutf8proc-dev libjack-jackd2-dev build-essential automake autoconf autoconf-archive libxxf86vm-dev libasound2-dev libflac-dev git libtool zip wget libsdl2-dev
