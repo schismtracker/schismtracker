@@ -144,4 +144,8 @@ void minmax_16_arr(const int16_t *buf, size_t len, int16_t *min, int16_t *max,
 void minmax_32_arr(const int32_t *buf, size_t len, int32_t *min, int32_t *max,
 	size_t stride);
 
+/* stringify the evaluated value of a compile-time constant expression */
+#define STR_VALUE(x) #x
+#define STR(x) STR_VALUE(x)
+
 #endif /* SCHISM_UTIL_H_ */
