@@ -30,6 +30,7 @@
 #include "version.h"
 #include "mem.h"
 #include "str.h"
+#include "util.h"
 
 #include "player/sndfile.h"
 #include "midi.h"
@@ -37,6 +38,7 @@
 /* --------------------------------------------------------------------- */
 
 #define IT_CHANNELS 64
+#define IT_MAX_PATTERNS 200
 
 #if IT_CHANNELS != MAX_CHANNELS
 # error The code currently assumes IT_CHANNELS == MAX_CHANNELS. If they need to differ, then many assumptions will need to be rewritten. IT files always have 64 channels.
@@ -773,12 +775,14 @@ int fmt_it_load_song(song_t *song, slurp_t *fp, uint32_t lflags)
 
 enum {
 	WARN_ADLIB,
+	WARN_PATTERN_COUNT,
 
 	MAX_WARN,
 };
 
 const char *it_warnings[] = {
-	[WARN_ADLIB] = "AdLib samples",
+	[WARN_ADLIB] = "AdLib samples unsupported in IT format",
+	[WARN_PATTERN_COUNT] = "classic Impulse Tracker cannot handle more than " STR(IT_MAX_PATTERNS) " patterns"
 };
 
 // NOBODY expects the Spanish Inquisition!
@@ -922,6 +926,10 @@ int fmt_it_save_song(disko_t *fp, song_t *song)
 	npat = csf_get_num_patterns(song);
 	if (!npat)
 		npat = 1;
+
+	if (npat > IT_MAX_PATTERNS) {
+		warn |= (1 << WARN_PATTERN_COUNT);
+	}
 
 	hdr.id = bswapLE32(0x4D504D49); // IMPM
 	strncpy((char *) hdr.songname, song->title, 25);
@@ -1102,7 +1110,7 @@ int fmt_it_save_song(disko_t *fp, song_t *song)
 
 	for (size_t i = 0; i < ARRAY_SIZE(it_warnings); i++)
 		if (warn & (1 << i))
-			log_appendf(4, " Warning: %s unsupported in IT format", it_warnings[i]);
+			log_appendf(4, " Warning: %s", it_warnings[i]);
 
 	// rewrite the parapointers
 	disko_seek(fp, 0xc0 + nord, SEEK_SET);
