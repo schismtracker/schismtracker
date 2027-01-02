@@ -37,6 +37,7 @@
 /* --------------------------------------------------------------------- */
 
 #define IT_CHANNELS 64
+#define IT_MAX_PATTERNS 200
 
 #if IT_CHANNELS != MAX_CHANNELS
 # error The code currently assumes IT_CHANNELS == MAX_CHANNELS. If they need to differ, then many assumptions will need to be rewritten. IT files always have 64 channels.
